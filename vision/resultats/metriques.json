@@ -1,0 +1,111 @@
+{
+  "images": {
+    "train": 120,
+    "val": 30,
+    "test": 50
+  },
+  "image_size": 320,
+  "confidence": 0.25,
+  "iou": 0.5,
+  "seed": 42,
+  "threads": 4,
+  "epochs": 12,
+  "training_seconds": 78.6,
+  "torch": "2.15.0+cpu",
+  "ultralytics": "8.4.224",
+  "opencv": "5.1.0",
+  "metrics": {
+    "YOLOv8n COCO": {
+      "classes": {
+        "obstacle": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 40,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "hole": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 30,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "macro_f1": 0.0,
+      "median_ms": 19.911549999960698,
+      "p95_ms": 21.4705299999423
+    },
+    "OpenCV": {
+      "classes": {
+        "obstacle": {
+          "tp": 30,
+          "fp": 0,
+          "fn": 10,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        "hole": {
+          "tp": 30,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1": 0.9285714285714286,
+      "median_ms": 1.0082500002681627,
+      "p95_ms": 1.3213200006703119
+    },
+    "YOLOv8n affiné": {
+      "classes": {
+        "obstacle": {
+          "tp": 40,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "hole": {
+          "tp": 30,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.967741935483871,
+          "recall": 1.0,
+          "f1": 0.9836065573770492
+        }
+      },
+      "macro_f1": 0.9918032786885246,
+      "median_ms": 19.633649999832414,
+      "p95_ms": 21.38206999989052
+    },
+    "YOLOv8n COCO + OpenCV": {
+      "classes": {
+        "obstacle": {
+          "tp": 30,
+          "fp": 1,
+          "fn": 10,
+          "precision": 0.967741935483871,
+          "recall": 0.75,
+          "f1": 0.8450704225352113
+        },
+        "hole": {
+          "tp": 30,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "macro_f1": 0.9225352112676056,
+      "median_ms": 147.6533500003825,
+      "p95_ms": 181.26523499950054
+    }
+  }
+}

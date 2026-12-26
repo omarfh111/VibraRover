@@ -1,0 +1,8 @@
+__pycache__/
+.ipynb_checkpoints/
+*.py[cod]
+*.pt
+*.onnx
+/vision/execution/
+/vision/models/
+/vision/training.log

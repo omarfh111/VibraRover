@@ -1,0 +1,201 @@
+modele,image,scenario,tp,fp,fn
+YOLOv8n COCO,0,mixte,0,0,3
+YOLOv8n COCO,1,obstacles,0,0,2
+YOLOv8n COCO,2,trous,0,0,2
+YOLOv8n COCO,3,vide,0,0,0
+YOLOv8n COCO,4,ombre,0,0,0
+YOLOv8n COCO,5,mixte,0,0,3
+YOLOv8n COCO,6,obstacles,0,0,2
+YOLOv8n COCO,7,trous,0,0,2
+YOLOv8n COCO,8,vide,0,0,0
+YOLOv8n COCO,9,ombre,0,0,0
+YOLOv8n COCO,10,mixte,0,0,3
+YOLOv8n COCO,11,obstacles,0,0,2
+YOLOv8n COCO,12,trous,0,0,2
+YOLOv8n COCO,13,vide,0,0,0
+YOLOv8n COCO,14,ombre,0,0,0
+YOLOv8n COCO,15,mixte,0,0,3
+YOLOv8n COCO,16,obstacles,0,0,2
+YOLOv8n COCO,17,trous,0,0,2
+YOLOv8n COCO,18,vide,0,0,0
+YOLOv8n COCO,19,ombre,0,0,0
+YOLOv8n COCO,20,mixte,0,0,3
+YOLOv8n COCO,21,obstacles,0,0,2
+YOLOv8n COCO,22,trous,0,0,2
+YOLOv8n COCO,23,vide,0,0,0
+YOLOv8n COCO,24,ombre,0,0,0
+YOLOv8n COCO,25,mixte,0,0,3
+YOLOv8n COCO,26,obstacles,0,0,2
+YOLOv8n COCO,27,trous,0,0,2
+YOLOv8n COCO,28,vide,0,0,0
+YOLOv8n COCO,29,ombre,0,0,0
+YOLOv8n COCO,30,mixte,0,0,3
+YOLOv8n COCO,31,obstacles,0,0,2
+YOLOv8n COCO,32,trous,0,0,2
+YOLOv8n COCO,33,vide,0,0,0
+YOLOv8n COCO,34,ombre,0,0,0
+YOLOv8n COCO,35,mixte,0,0,3
+YOLOv8n COCO,36,obstacles,0,0,2
+YOLOv8n COCO,37,trous,0,0,2
+YOLOv8n COCO,38,vide,0,0,0
+YOLOv8n COCO,39,ombre,0,0,0
+YOLOv8n COCO,40,mixte,0,0,3
+YOLOv8n COCO,41,obstacles,0,0,2
+YOLOv8n COCO,42,trous,0,0,2
+YOLOv8n COCO,43,vide,0,0,0
+YOLOv8n COCO,44,ombre,0,0,0
+YOLOv8n COCO,45,mixte,0,0,3
+YOLOv8n COCO,46,obstacles,0,0,2
+YOLOv8n COCO,47,trous,0,0,2
+YOLOv8n COCO,48,vide,0,0,0
+YOLOv8n COCO,49,ombre,0,0,0
+OpenCV,0,mixte,2,0,1
+OpenCV,1,obstacles,2,0,0
+OpenCV,2,trous,2,0,0
+OpenCV,3,vide,0,0,0
+OpenCV,4,ombre,0,0,0
+OpenCV,5,mixte,3,0,0
+OpenCV,6,obstacles,0,0,2
+OpenCV,7,trous,2,0,0
+OpenCV,8,vide,0,0,0
+OpenCV,9,ombre,0,0,0
+OpenCV,10,mixte,3,0,0
+OpenCV,11,obstacles,2,0,0
+OpenCV,12,trous,2,0,0
+OpenCV,13,vide,0,0,0
+OpenCV,14,ombre,0,0,0
+OpenCV,15,mixte,1,0,2
+OpenCV,16,obstacles,2,0,0
+OpenCV,17,trous,2,0,0
+OpenCV,18,vide,0,0,0
+OpenCV,19,ombre,0,0,0
+OpenCV,20,mixte,3,0,0
+OpenCV,21,obstacles,1,0,1
+OpenCV,22,trous,2,0,0
+OpenCV,23,vide,0,0,0
+OpenCV,24,ombre,0,0,0
+OpenCV,25,mixte,3,0,0
+OpenCV,26,obstacles,2,0,0
+OpenCV,27,trous,2,0,0
+OpenCV,28,vide,0,0,0
+OpenCV,29,ombre,0,0,0
+OpenCV,30,mixte,2,0,1
+OpenCV,31,obstacles,2,0,0
+OpenCV,32,trous,2,0,0
+OpenCV,33,vide,0,0,0
+OpenCV,34,ombre,0,0,0
+OpenCV,35,mixte,3,0,0
+OpenCV,36,obstacles,0,0,2
+OpenCV,37,trous,2,0,0
+OpenCV,38,vide,0,0,0
+OpenCV,39,ombre,0,0,0
+OpenCV,40,mixte,3,0,0
+OpenCV,41,obstacles,2,0,0
+OpenCV,42,trous,2,0,0
+OpenCV,43,vide,0,0,0
+OpenCV,44,ombre,0,0,0
+OpenCV,45,mixte,2,0,1
+OpenCV,46,obstacles,2,0,0
+OpenCV,47,trous,2,0,0
+OpenCV,48,vide,0,0,0
+OpenCV,49,ombre,0,0,0
+YOLOv8n affiné,0,mixte,3,0,0
+YOLOv8n affiné,1,obstacles,2,0,0
+YOLOv8n affiné,2,trous,2,0,0
+YOLOv8n affiné,3,vide,0,0,0
+YOLOv8n affiné,4,ombre,0,0,0
+YOLOv8n affiné,5,mixte,3,0,0
+YOLOv8n affiné,6,obstacles,2,0,0
+YOLOv8n affiné,7,trous,2,0,0
+YOLOv8n affiné,8,vide,0,0,0
+YOLOv8n affiné,9,ombre,0,0,0
+YOLOv8n affiné,10,mixte,3,0,0
+YOLOv8n affiné,11,obstacles,2,0,0
+YOLOv8n affiné,12,trous,2,0,0
+YOLOv8n affiné,13,vide,0,0,0
+YOLOv8n affiné,14,ombre,0,0,0
+YOLOv8n affiné,15,mixte,3,0,0
+YOLOv8n affiné,16,obstacles,2,0,0
+YOLOv8n affiné,17,trous,2,0,0
+YOLOv8n affiné,18,vide,0,0,0
+YOLOv8n affiné,19,ombre,0,0,0
+YOLOv8n affiné,20,mixte,3,0,0
+YOLOv8n affiné,21,obstacles,2,0,0
+YOLOv8n affiné,22,trous,2,0,0
+YOLOv8n affiné,23,vide,0,0,0
+YOLOv8n affiné,24,ombre,0,0,0
+YOLOv8n affiné,25,mixte,3,0,0
+YOLOv8n affiné,26,obstacles,2,0,0
+YOLOv8n affiné,27,trous,2,0,0
+YOLOv8n affiné,28,vide,0,0,0
+YOLOv8n affiné,29,ombre,0,0,0
+YOLOv8n affiné,30,mixte,3,0,0
+YOLOv8n affiné,31,obstacles,2,0,0
+YOLOv8n affiné,32,trous,2,1,0
+YOLOv8n affiné,33,vide,0,0,0
+YOLOv8n affiné,34,ombre,0,0,0
+YOLOv8n affiné,35,mixte,3,0,0
+YOLOv8n affiné,36,obstacles,2,0,0
+YOLOv8n affiné,37,trous,2,0,0
+YOLOv8n affiné,38,vide,0,0,0
+YOLOv8n affiné,39,ombre,0,0,0
+YOLOv8n affiné,40,mixte,3,0,0
+YOLOv8n affiné,41,obstacles,2,0,0
+YOLOv8n affiné,42,trous,2,0,0
+YOLOv8n affiné,43,vide,0,0,0
+YOLOv8n affiné,44,ombre,0,0,0
+YOLOv8n affiné,45,mixte,3,0,0
+YOLOv8n affiné,46,obstacles,2,0,0
+YOLOv8n affiné,47,trous,2,0,0
+YOLOv8n affiné,48,vide,0,0,0
+YOLOv8n affiné,49,ombre,0,0,0
+YOLOv8n COCO + OpenCV,0,mixte,2,0,1
+YOLOv8n COCO + OpenCV,1,obstacles,2,0,0
+YOLOv8n COCO + OpenCV,2,trous,2,0,0
+YOLOv8n COCO + OpenCV,3,vide,0,0,0
+YOLOv8n COCO + OpenCV,4,ombre,0,0,0
+YOLOv8n COCO + OpenCV,5,mixte,3,0,0
+YOLOv8n COCO + OpenCV,6,obstacles,0,0,2
+YOLOv8n COCO + OpenCV,7,trous,2,0,0
+YOLOv8n COCO + OpenCV,8,vide,0,0,0
+YOLOv8n COCO + OpenCV,9,ombre,0,0,0
+YOLOv8n COCO + OpenCV,10,mixte,3,0,0
+YOLOv8n COCO + OpenCV,11,obstacles,2,0,0
+YOLOv8n COCO + OpenCV,12,trous,2,0,0
+YOLOv8n COCO + OpenCV,13,vide,0,0,0
+YOLOv8n COCO + OpenCV,14,ombre,0,0,0
+YOLOv8n COCO + OpenCV,15,mixte,1,0,2
+YOLOv8n COCO + OpenCV,16,obstacles,2,0,0
+YOLOv8n COCO + OpenCV,17,trous,2,0,0
+YOLOv8n COCO + OpenCV,18,vide,0,0,0
+YOLOv8n COCO + OpenCV,19,ombre,0,0,0
+YOLOv8n COCO + OpenCV,20,mixte,3,0,0
+YOLOv8n COCO + OpenCV,21,obstacles,1,0,1
+YOLOv8n COCO + OpenCV,22,trous,2,0,0
+YOLOv8n COCO + OpenCV,23,vide,0,0,0
+YOLOv8n COCO + OpenCV,24,ombre,0,0,0
+YOLOv8n COCO + OpenCV,25,mixte,3,0,0
+YOLOv8n COCO + OpenCV,26,obstacles,2,0,0
+YOLOv8n COCO + OpenCV,27,trous,2,0,0
+YOLOv8n COCO + OpenCV,28,vide,0,0,0
+YOLOv8n COCO + OpenCV,29,ombre,0,0,0
+YOLOv8n COCO + OpenCV,30,mixte,2,0,1
+YOLOv8n COCO + OpenCV,31,obstacles,2,0,0
+YOLOv8n COCO + OpenCV,32,trous,2,0,0
+YOLOv8n COCO + OpenCV,33,vide,0,0,0
+YOLOv8n COCO + OpenCV,34,ombre,0,0,0
+YOLOv8n COCO + OpenCV,35,mixte,3,0,0
+YOLOv8n COCO + OpenCV,36,obstacles,0,0,2
+YOLOv8n COCO + OpenCV,37,trous,2,1,0
+YOLOv8n COCO + OpenCV,38,vide,0,0,0
+YOLOv8n COCO + OpenCV,39,ombre,0,0,0
+YOLOv8n COCO + OpenCV,40,mixte,3,0,0
+YOLOv8n COCO + OpenCV,41,obstacles,2,0,0
+YOLOv8n COCO + OpenCV,42,trous,2,0,0
+YOLOv8n COCO + OpenCV,43,vide,0,0,0
+YOLOv8n COCO + OpenCV,44,ombre,0,0,0
+YOLOv8n COCO + OpenCV,45,mixte,2,0,1
+YOLOv8n COCO + OpenCV,46,obstacles,2,0,0
+YOLOv8n COCO + OpenCV,47,trous,2,0,0
+YOLOv8n COCO + OpenCV,48,vide,0,0,0
+YOLOv8n COCO + OpenCV,49,ombre,0,0,0
