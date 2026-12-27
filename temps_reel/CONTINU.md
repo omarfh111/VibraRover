@@ -90,6 +90,15 @@ centraux verrouille la marche avant. La perte du contour, une pause ou
 une reconnexion ne lèvent pas ce verrou. Après cinq images dégagées, une
 confirmation explicite de l'opérateur permet une nouvelle analyse.
 
+Le suivi associe les boîtes par recouvrement spatial entre images distinctes.
+Une détection qui change brusquement de position doit être confirmée à
+nouveau. Une boîte disparue peut encore interdire un virage pendant deux
+images, sans pouvoir déclencher une manœuvre. Un fragment incertain seul
+ne suffit pas pour tourner. Si le verrou reste actif après la disparition
+du danger, le tableau de bord indique deux voies inconnues jusqu'à la
+confirmation visuelle. Le champ « vision » du journal décrit uniquement
+les détections brutes de l'image courante.
+
 Le centre des candidats doit se trouver dans la partie basse du champ.
 Le filtre vérifie aussi que la majeure partie du pourtour est plus claire
 que l'intérieur. Il distingue les petites cavités compactes des ombres

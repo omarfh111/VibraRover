@@ -1,4 +1,5 @@
 """Conservative image-space steering for simulated motors only."""
+from collections import deque
 from dataclasses import dataclass
 import cv2
 
@@ -72,12 +73,19 @@ def clearance(items, shape, visible, margins=(0, 0)):
     return tuple(lanes), gaps, edge, danger
 
 
-def _same_position(a, b):
+def _same_position(a, b, threshold=.4):
     """Match an obstacle across frames without relying on a COCO class."""
     x, y, w, h = a
     u, v, s, t = b
     overlap = max(0, min(x+w, u+s)-max(x, u)) * max(0, min(y+h, v+t)-max(y, v))
-    return overlap >= .4*(w*h + s*t - overlap)
+    return overlap >= threshold*(w*h + s*t - overlap)
+
+
+def _matches(current, previous):
+    if current.kind != previous.kind:
+        return False
+    # Cropped openings change shape faster than a rigid object.
+    return _same_position(current.bbox, previous.bbox, .25 if current.kind == "hole" else .4)
 
 
 class Planner:
@@ -92,7 +100,7 @@ class Planner:
         self.target = STOP
         self.count = self.empty = 0
         self.previous_turn = None
-        self.obstacles = ()
+        self.history = deque(maxlen=2)
         self.clear_since = None
         self.motion = Motion()
 
@@ -135,14 +143,14 @@ class Planner:
             if stamp-self.last > MAX_AGE:
                 self.reset()
         self.last = stamp
-        # A new weak box vetoes forward immediately. It cannot inherit a turn
-        # confirmed for another object, even if both would suggest the same side.
-        for item in items:
-            if (item.kind == "obstacle" and getattr(item, "score", None) is not None
-                    and item.score < .50
-                    and not any(_same_position(item.bbox, box) for box in self.obstacles)):
-                self.count = 0
-        self.obstacles = tuple(item.bbox for item in items if item.kind == "obstacle")
+        # Repeated dashboard ticks never age a track. Previous positions can
+        # veto a turn, but only a current detection can authorize one.
+        previous = self.history[-1] if self.history else ()
+        if any(not any(_matches(d, old) for old in previous) for d in items):
+            self.count = 0
+        lost = [old for group in self.history for old in group
+                if not any(_matches(d, old) for d in items)]
+        self.history.append(tuple(items))
         self.empty = self.empty+1 if not items and all(visible) else 0
         if not self.empty:
             self.clear_since = None
@@ -155,11 +163,20 @@ class Planner:
             reason = "PASSAGE BLOQUE" if UNKNOWN not in lanes else "PASSAGE INCERTAIN"
         elif not items and self.locked:
             reason = "VERIFIER LA VOIE"
+            lanes = (UNKNOWN, UNKNOWN)
         elif not items and UNKNOWN in lanes:
             reason = "VISION INCOMPLETE"
+        elif items and all(d.kind == "unknown" for d in items):
+            reason = "PASSAGE INCERTAIN"
+        if lost:
+            old_lanes, _, _, old_danger = clearance(lost, shape, visible, margins)
+            guarded = tuple(UNKNOWN if lane == CLEAR and (old_danger or old != CLEAR) else lane
+                            for lane, old in zip(lanes, old_lanes))
+        else:
+            guarded = lanes
         if reason:
             self.target, self.count = STOP, 0
-            self.motion = Motion(reason=reason, lanes=lanes)
+            self.motion = Motion(reason=reason, lanes=guarded)
             return self.motion
 
         if not items:
@@ -176,8 +193,10 @@ class Planner:
         self.count = self.count+1 if target == self.target else 1
         self.target = target
         needed = 5 if target == FORWARD else 3
-        if self.count < needed:
-            self.motion = Motion(reason=f"CONFIRMATION {self.count}/{needed}", lanes=lanes)
+        if lost and (target == FORWARD or guarded[0 if target == LEFT else 1] != CLEAR):
+            self.motion = Motion(reason="DANGER NON REVU", lanes=guarded)
+        elif self.count < needed:
+            self.motion = Motion(reason=f"CONFIRMATION {self.count}/{needed}", lanes=guarded)
         elif target == FORWARD and self.recent_hazard and stamp-self.clear_since < SIDE_CLEAR_SECONDS:
             self.motion = Motion(reason="VERIFICATION VOIE", lanes=lanes)
         elif target == FORWARD:
@@ -188,5 +207,5 @@ class Planner:
             self.previous_turn = target
             speed = min(base.pwm, 85)
             left, right = (0, speed) if target == LEFT else (speed, 0)
-            self.motion = Motion(target, left, right, "CONTOURNEMENT", lanes)
+            self.motion = Motion(target, left, right, "CONTOURNEMENT", guarded)
         return self.motion

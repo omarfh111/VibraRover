@@ -130,3 +130,34 @@ class SteeringTests(unittest.TestCase):
         self.assertEqual(self.drive(weak(10)).action, STOP)
         self.assertEqual(self.drive(weak(500), count=3).action, LEFT)
         self.assertEqual(self.drive(weak(500), emergency=True).action, STOP)
+
+    def test_lost_opening_does_not_immediately_free_a_turn_lane(self):
+        for kind in ("hole", "obstacle"):
+            self.p = Planner()
+            other = item(10, kind="obstacle")
+            hazard = item(480, kind=kind)
+            self.assertEqual(self.drive(other, hazard, count=4).action, STOP)
+            for _ in range(2):
+                motion = self.drive(other)
+                self.assertEqual((motion.action, motion.lanes[1]), (STOP, UNKNOWN))
+                self.t -= .1
+                self.assertEqual(self.drive(other), motion)
+            self.assertEqual(self.drive(other).action, RIGHT)
+            self.assertEqual(self.drive(other, hazard).action, STOP)
+
+    def test_single_uncertain_fragment_never_authorizes_a_turn(self):
+        self.assertEqual(self.drive(item(510, kind="unknown"), count=8).action, STOP)
+
+    def test_lost_central_opening_stays_unknown_until_confirmed(self):
+        self.drive(item(165, 300), count=3)
+        for _ in range(10):
+            motion = self.drive()
+            self.assertEqual(motion.lanes, (UNKNOWN, UNKNOWN))
+            self.assertEqual(motion.action, STOP)
+        self.assertTrue(self.p.confirm(self.t))
+        self.assertEqual(self.drive(count=5).action, FORWARD)
+
+    def test_teleporting_openings_do_not_build_turn_confidence(self):
+        for x in (10, 145)*5:
+            self.assertEqual(self.drive(item(x, 80)).action, STOP)
+        self.assertEqual(self.drive(item(148, 80), count=3).action, RIGHT)
