@@ -2,6 +2,14 @@
 
 Projet de robotique de l'équipe Damacia pour l'inspection de sols en intérieur. Le cahier des charges prévoit une classification vibratoire sur Arduino Uno R3. Le module de vision fonctionne sur un PC avec une webcam ou le flux d'un téléphone.
 
+## Cahier des charges et matériel
+
+- [Cahier des charges VibraRover V1](docs/Cahier_des_charges_VibraRover_Arduino_Uno_Damacia_V1.docx)
+- [Fiche matériel](docs/MATERIEL.md) avec la nomenclature, le rôle des pièces et les extensions prévues
+- [Branche d'intégration](https://github.com/omarfh111/VibraRover/tree/feat/vibrarover-temps-reel) avec le firmware Uno, les simulations Wokwi et Webots et le banc PC
+
+## Module de vision sur PC
+
 | Ressource | Contenu |
 | --- | --- |
 | [Notebook de validation](vision/Validation_VibraRover.ipynb) | Démonstration annotée, courbes d'entraînement, comparaison quantitative et vérifications |
