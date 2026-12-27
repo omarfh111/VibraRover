@@ -3,6 +3,8 @@
 from collections import deque
 from dataclasses import dataclass
 
+from fusion import FusionInput, FusionModel
+
 
 @dataclass(frozen=True)
 class Decision:
@@ -15,6 +17,7 @@ class Decision:
 class Supervisor:
     def __init__(self, models):
         self.models = models
+        self.fusion = FusionModel()
         self.front_history = deque(maxlen=5)
         self.ground_history = deque(maxlen=3)
         self.front_blocked = True
@@ -62,14 +65,21 @@ class Supervisor:
             return Decision(0, "ECHO PERDU", "Capteur")
         if self.front_blocked:
             return Decision(0, "OBSTACLE A 20 CM", "Capteur")
+        if not 0 <= age_ms <= 500:
+            return Decision(0, "ATTENTE IMAGE CAMERA", "Securite vision")
         front = self.front_history[-1]
-        if len(self.front_history) == 5 and self.models.obstacle(front, self.front_history[0] - front):
-            return Decision(95, "APPROCHE OBSTACLE", "Arbre int8", terrain == "RUGUEUX")
-        if len(self.front_history) < 5 and front <= 350:
-            return Decision(95, "APPROCHE OBSTACLE", "Capteur", terrain == "RUGUEUX")
-        if 0 <= age_ms <= 500 and vision_kinds & {"hole", "rim", "obstacle"}:
-            return Decision(95, "PRUDENCE VISION", "Camera", terrain == "RUGUEUX")
-        if terrain == "LISSE":
-            return Decision(155, "AVANCE", "Arbre int8")
-        return Decision(95, "ALLURE REDUITE", "Arbre int8" if terrain else "Initialisation",
-                        terrain == "RUGUEUX")
+        approach = (self.models.obstacle(front, self.front_history[0] - front)
+                    if len(self.front_history) == 5 else front <= 350)
+        action = self.fusion.predict(FusionInput(
+            frozenset(vision_kinds), front, self.ground_history[-1], approach, terrain == "LISSE",
+        ))
+        pwm, reason = {
+            "AVANCER": (155, "AVANCE"),
+            "RALENTIR": (95, "PRUDENCE VISION" if vision_kinds else "ALLURE REDUITE"),
+            "VERIFIER": (0, "ARRET POUR VERIFICATION"),
+        }[action]
+        # Le modèle appris peut renforcer la prudence. Il ne lève pas un arrêt
+        # local et ne peut pas accélérer quand l'arbre d'approche est actif.
+        if pwm == 155 and (approach or terrain != "LISSE"):
+            pwm, reason = 95, "ALLURE REDUITE"
+        return Decision(pwm, reason, "Fusion vision + capteurs", terrain == "RUGUEUX" and pwm > 0)

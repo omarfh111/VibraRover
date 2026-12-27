@@ -11,14 +11,30 @@ Le banc dure 18 secondes de temps simulé. La caméra affiche des images de synt
 | Phase | Résultat attendu |
 | --- | --- |
 | Sol lisse puis rugueux | PWM normal puis réduit et LED rugosité |
-| Approche du bloc puis passage sous 20 cm | Ralentissement par l'arbre, puis PWM 0 imposé par le capteur frontal |
+| Approche du bloc puis passage sous 20 cm | Le modèle peut demander une vérification si la vision et la distance indiquent ensemble un bloc. À 20 cm ou moins, le capteur frontal impose le PWM 0. |
 | Augmentation de la distance au sol à 115 mm | Arrêt par l'arbre trou alimenté par la série de trois mesures |
 | Distance au sol de 150 mm | Arrêt par seuil direct même si la caméra se trompe |
 | Perte du sol puis perte de l'écho frontal | Arrêt local, puis reprise lorsque les mesures redeviennent valides |
-| Ouverture visible avec sol mesuré normal | Prudence à PWM réduit. Après expiration de l'avis caméra, les capteurs locaux permettent la marche |
+| Ouverture visible avec sol mesuré normal | La détection visuelle suffit à faire ralentir le modèle malgré des mesures normales. |
+| Déconnexion de la caméra | Après 500 ms sans image fraîche, le banc s'arrête. La fusion reprend au retour d'une image. |
 | Fin | PWM 0 et parcours terminé |
 
-L'arbitrage est déterministe. Le banc relit les tableaux int8 des en-têtes du firmware. Une alerte caméra fraîche ralentit le rover. La caméra ne peut pas lever un arrêt local. La simulation utilise les données brutes synthétiques exportées par le notebook Uno, avec sept caractéristiques et une fenêtre de 50 mesures à 100 Hz qui avance de 25 mesures. Le TFLite de Webots attend dix caractéristiques et conserve son propre pipeline. Webots simule les virages et le contournement en 3D dans son modèle physique. Ce banc PC simule les arrêts et les reprises en ligne droite, sans piloter les moteurs physiques.
+L'arbre de fusion entraîné sur PC reçoit trois signaux issus de l'image (obstacle, ouverture, rebord), deux distances, l'indication de rapprochement de l'arbre int8 et la classe de terrain résumée en allure normale ou prudente. Il choisit **avancer**, **ralentir** ou **s'arrêter pour vérifier**. Les règles déterministes gardent la priorité sur les arrêts critiques et limitent l'allure quand l'arbre détecte un rapprochement. Le banc relit les tableaux int8 des en-têtes Uno. Il simule le déplacement en ligne droite. Le TFLite de Webots attend dix caractéristiques et conserve son pipeline 3D distinct.
+
+## Essayer avec le téléphone
+
+Ouvrir [Demarrer_Fusion_Telephone.cmd](../Demarrer_Fusion_Telephone.cmd) et coller l'URL MJPEG ou RTSP. L'image du téléphone passe dans YOLOv8n COCO et la recherche OpenCV d'ouvertures. Les distances, les vibrations et le mouvement restent simulés. Les étapes du banc continuent à injecter les défauts et une coupure caméra. Le rover physique reste hors de ce banc.
+
+Le mode caméra réelle demande `vision/models/yolov8n.onnx`. Sur un autre PC, [préparer les poids](../vision/PROTOCOLE.md#installation-et-fichiers) ou utiliser `--modele-vision` avec un export YOLOv8n COCO compatible. Avec `--source 0`, le banc utilise la webcam du PC.
+
+## Reproduire l'entraînement du modèle de fusion
+
+```bat
+python -m pip install scikit-learn
+python temps_reel/entrainer_fusion.py
+```
+
+Le [modèle exporté](fusion_vision.json) s'exécute sans scikit-learn. Son F1 macro de **1,000** mesure la reproduction des étiquettes sur 1 800 observations synthétiques distinctes des 6 000 exemples d'entraînement. Ces résultats ne mesurent pas la précision du détecteur sur des images réelles. L'intégration doit être validée sur des vidéos avec mesures synchronisées, puis sur le rover.
 
 ## Rejouer les tests
 
@@ -27,4 +43,4 @@ python -m unittest discover -s temps_reel -v
 python temps_reel/simuler.py --sans-fenetre
 ```
 
-Les tests rejouent les 192 vecteurs de terrain et les deux séries de 900 vecteurs d'obstacle et de trou provenant du firmware. Ils vérifient également l'ordre des décisions locales, la perte des données caméra et le parcours complet. Le [guide Webots](../webots/README.md) décrit les tests de navigation et de parité TFLite. Le [guide Uno](../uno/README.md) décrit la compilation et les tests d'émulation du firmware.
+Les tests rejouent les 192 vecteurs de terrain et les deux séries de 900 vecteurs d'obstacle et de trou provenant du firmware. Ils comparent également deux images à mesures identiques, vérifient l'ordre des arrêts locaux et rejouent le parcours complet. Le [guide Webots](../webots/README.md) décrit les tests de navigation et de parité TFLite. Le [guide Uno](../uno/README.md) décrit la compilation et les tests d'émulation du firmware.

@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "features": [
+    "vision_obstacle",
+    "vision_ouverture",
+    "vision_rebord",
+    "avant_mm",
+    "sol_mm",
+    "approche_arbre",
+    "terrain_prudent"
+  ],
+  "training_origins": "synthetic_policy",
+  "train_rows": 6000,
+  "test_rows": 1800,
+  "depth": 7,
+  "test_macro_f1": 1.0,
+  "classes": [
+    "AVANCER",
+    "RALENTIR",
+    "VERIFIER"
+  ],
+  "test_confusion": [
+    [
+      211,
+      0,
+      0
+    ],
+    [
+      0,
+      1249,
+      0
+    ],
+    [
+      0,
+      0,
+      340
+    ]
+  ],
+  "nodes": [
+    {
+      "feature": 4,
+      "threshold": 102.5,
+      "left": 1,
+      "right": 24
+    },
+    {
+      "feature": 3,
+      "threshold": 300.5,
+      "left": 2,
+      "right": 13
+    },
+    {
+      "feature": 0,
+      "threshold": 0.5,
+      "left": 3,
+      "right": 12
+    },
+    {
+      "feature": 2,
+      "threshold": 0.5,
+      "left": 4,
+      "right": 11
+    },
+    {
+      "feature": 1,
+      "threshold": 0.5,
+      "left": 5,
+      "right": 10
+    },
+    {
+      "feature": 6,
+      "threshold": 0.5,
+      "left": 6,
+      "right": 9
+    },
+    {
+      "feature": 5,
+      "threshold": 0.5,
+      "left": 7,
+      "right": 8
+    },
+    {
+      "action": "AVANCER"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "VERIFIER"
+    },
+    {
+      "feature": 0,
+      "threshold": 0.5,
+      "left": 14,
+      "right": 23
+    },
+    {
+      "feature": 2,
+      "threshold": 0.5,
+      "left": 15,
+      "right": 22
+    },
+    {
+      "feature": 1,
+      "threshold": 0.5,
+      "left": 16,
+      "right": 21
+    },
+    {
+      "feature": 6,
+      "threshold": 0.5,
+      "left": 17,
+      "right": 20
+    },
+    {
+      "feature": 5,
+      "threshold": 0.5,
+      "left": 18,
+      "right": 19
+    },
+    {
+      "action": "AVANCER"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "feature": 1,
+      "threshold": 0.5,
+      "left": 25,
+      "right": 36
+    },
+    {
+      "feature": 2,
+      "threshold": 0.5,
+      "left": 26,
+      "right": 35
+    },
+    {
+      "feature": 0,
+      "threshold": 0.5,
+      "left": 27,
+      "right": 32
+    },
+    {
+      "feature": 6,
+      "threshold": 0.5,
+      "left": 28,
+      "right": 31
+    },
+    {
+      "feature": 5,
+      "threshold": 0.5,
+      "left": 29,
+      "right": 30
+    },
+    {
+      "action": "AVANCER"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "feature": 3,
+      "threshold": 300.0,
+      "left": 33,
+      "right": 34
+    },
+    {
+      "action": "VERIFIER"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "RALENTIR"
+    },
+    {
+      "action": "VERIFIER"
+    }
+  ]
+}
