@@ -11,7 +11,7 @@ avec cet interpréteur. Éviter toute URL contenant des identifiants.
 
 Le mode attente montre uniquement l'aperçu. **Espace** suspend ou reprend
 l'analyse. **E** arrête les deux roues et **R** réarme après cet arrêt.
-**C** confirme visuellement que le passage est libre après perte du trou.
+**C** confirme visuellement que le passage est libre après perte du danger.
 **P** enregistre une capture locale sur demande, **Q** ou **Échap** quitte.
 Le CSV et le dernier état JSON n'enregistrent aucune URL. Le CSV tourne
 après 10 000 lignes et conserve une seule rotation. Les captures contiennent
@@ -72,8 +72,10 @@ Si aucune voie ne convient, ou si le centre proche est dangereux, arrêt.
 Une nouvelle direction demande trois images distinctes et la reprise en
 ligne droite en demande cinq. Une faible différence de largeur conserve
 le dernier virage si les deux côtés restent libres. En cas de changement,
-le banc s'arrête pendant la confirmation. Une ouverture dans les 14 %
-inférieurs verrouille la marche avant. La perte du contour, une pause ou
+le banc s'arrête pendant la confirmation. Après un danger latéral, la
+marche avant exige aussi une seconde continue de visibilité dégagée.
+Une ouverture dans les 14 % inférieurs ou tout danger recoupant les 30 %
+centraux verrouille la marche avant. La perte du contour, une pause ou
 une reconnexion ne lèvent pas ce verrou. Après cinq images dégagées, une
 confirmation explicite de l'opérateur permet une nouvelle analyse.
 

@@ -32,7 +32,32 @@ class SteeringTests(unittest.TestCase):
             self.assertEqual(self.drive(item(510)).action, STOP)
         self.assertEqual(self.drive(item(500), count=3).action, LEFT)
         self.assertEqual(self.drive(count=4).action, STOP)
-        self.assertEqual(self.drive().action, FORWARD)
+        self.assertEqual(self.drive().action, STOP)
+        self.assertEqual(self.drive(count=7).action, FORWARD)
+
+    def test_central_hazard_dropout_requires_operator_after_fresh_clear_frames(self):
+        for kind in ("hole", "obstacle", "unknown"):
+            self.p = Planner()
+            self.assertEqual(self.drive(count=5).action, FORWARD)
+            self.assertEqual(self.drive(item(215, 190, 240, kind)).action, STOP)
+            self.assertTrue(self.p.locked)
+            self.p.reset()
+            for _ in range(20):
+                self.assertEqual(self.drive().action, STOP)
+            self.drive(item(230, 105, 210, kind))
+            self.assertFalse(self.p.confirm(self.t))
+            self.drive(count=5)
+            self.assertTrue(self.p.confirm(self.t))
+            self.assertEqual(self.drive(count=5).action, FORWARD)
+
+    def test_intermittent_side_hazards_restart_clear_interval(self):
+        for _ in range(3):
+            self.assertEqual(self.drive(item(20), count=3).action, RIGHT)
+            for _ in range(9):
+                self.assertEqual(self.drive().action, STOP)
+        self.p.reset()
+        self.assertEqual(self.drive(count=6).action, STOP)
+        self.assertEqual(self.drive(count=6).action, FORWARD)
 
     def test_blocked_unknown_and_swept_width(self):
         self.assertEqual(self.drive(item(10),item(520),count=6).action, STOP)

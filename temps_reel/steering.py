@@ -6,6 +6,7 @@ STOP, LEFT, RIGHT, FORWARD = "STOP", "GAUCHE", "DROITE", "AVANCE"
 CLEAR, BLOCKED, UNKNOWN = "LIBRE", "BLOQUE", "INCONNU"
 MAX_AGE = .5
 LANE = .30
+SIDE_CLEAR_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ def _same_position(a, b):
 class Planner:
     def __init__(self):
         self.locked = False
+        self.recent_hazard = False
         self.last = None
         self.reset()
 
@@ -83,12 +85,14 @@ class Planner:
         self.count = self.empty = 0
         self.previous_turn = None
         self.obstacles = ()
+        self.clear_since = None
         self.motion = Motion()
 
     def confirm(self, now):
         if (self.locked and self.empty >= 5 and self.last is not None
                 and 0 <= now-self.last <= MAX_AGE):
             self.locked = False
+            self.recent_hazard = False
             self.reset()
             return True
         return False
@@ -104,7 +108,15 @@ class Planner:
         if stamp is None or not 0 <= now-stamp <= MAX_AGE:
             return self.stop("IMAGE PERIMEE")
         lanes, gaps, edge, danger = clearance(items, shape, visible)
-        self.locked |= edge
+        # Losing a central hazard is not proof that the route is open. Keep
+        # this veto across camera resets, including during sensor warm-up.
+        width = shape[1]
+        self.locked |= edge or any(x < .65*width and x+w > .35*width
+                                   for x, _, w, _ in (d.bbox for d in items))
+        if items:
+            self.recent_hazard = True
+            self.clear_since = None
+            self.empty = 0
         if base.pwm <= 0:
             return self.stop(base.reason)
         if self.last is not None:
@@ -124,13 +136,17 @@ class Planner:
                 self.count = 0
         self.obstacles = tuple(item.bbox for item in items if item.kind == "obstacle")
         self.empty = self.empty+1 if not items and all(visible) else 0
+        if not self.empty:
+            self.clear_since = None
+        elif self.clear_since is None:
+            self.clear_since = stamp
         reason = None
         if danger:
             reason = "DANGER PROCHE" if edge else "CENTRE INCERTAIN"
         elif CLEAR not in lanes:
             reason = "PASSAGE BLOQUE" if UNKNOWN not in lanes else "PASSAGE INCERTAIN"
         elif not items and self.locked:
-            reason = "VERIFIER LE BORD"
+            reason = "VERIFIER LA VOIE"
         elif not items and UNKNOWN in lanes:
             reason = "VISION INCOMPLETE"
         if reason:
@@ -154,7 +170,10 @@ class Planner:
         needed = 5 if target == FORWARD else 3
         if self.count < needed:
             self.motion = Motion(reason=f"CONFIRMATION {self.count}/{needed}", lanes=lanes)
+        elif target == FORWARD and self.recent_hazard and stamp-self.clear_since < SIDE_CLEAR_SECONDS:
+            self.motion = Motion(reason="VERIFICATION VOIE", lanes=lanes)
         elif target == FORWARD:
+            self.recent_hazard = False
             self.previous_turn = None
             self.motion = Motion(target, base.pwm, base.pwm, base.reason, lanes)
         else:

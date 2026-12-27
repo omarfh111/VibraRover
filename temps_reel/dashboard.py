@@ -75,7 +75,7 @@ def render(controller, row, obs=None, preview=None):
     label(canvas, motion.action, 890, 168, 1.14, color, 2, 250)
     label(canvas, motion.reason, 819, 210, .64, WHITE, 1, 315)
     locked = controller.planner.locked
-    label(canvas, "BORD  /  AVANCE VERROUILLEE" if locked else "BORD  /  SURVEILLANCE",
+    label(canvas, "AVANCE VERROUILLEE" if locked else "VOIE  /  SURVEILLANCE",
           819, 251, .52, AMBER if locked else MUTED)
     if locked and controller.planner.empty >= 5:
         label(canvas, "C  Si la voie est libre", 819, 277, .53, AMBER)
