@@ -1,6 +1,6 @@
 # VibraRover obstacle detection workflow
 
-This phase fine-tunes a one-class YOLO detector in Kaggle and runs the resulting model on a PC using a live phone camera. The output is a bounding box and confidence score for each detected obstacle. Direction selection is a later phase.
+This workflow fine-tunes a one-class YOLO detector in Kaggle and runs the resulting model on a PC using a live phone camera. The output is a bounding box and confidence score for each detected obstacle. An optional PC preview uses those boxes to suggest a direction.
 
 ## Architecture
 
@@ -82,6 +82,87 @@ A Windows CPU smoke test used one training epoch on a small ODSR-IHS subset, eva
 ## Git contribution evidence
 
 Use each teammate's own account for commits and reviews covering dataset preparation, training and evaluation, live capture, and test results. Keep the notebook, workflow, reproducible configuration and selected result summaries in Git. Store raw footage and large checkpoints outside the source tree and refer to the corresponding run and checkpoint in the test summary.
+
+## Preview direction decisions on the PC
+
+Keep the trained model and environment from the Kaggle download. Run the updated launcher in this repository, with `decision_policy.py` beside it. From the extracted `vision_detector` folder on Windows, run the following and replace `0` with the working Camo camera index.
+
+```powershell
+.\.venv\Scripts\python.exe ..\robot\vision\phone_detect.py --weights best.onnx --source 0 --decisions
+```
+
+The preview divides the image into left, center, and right zones. It uses boxes whose bottom edge reaches the lower part of the image. The default boundary is 62% of the frame height, measured from the top. Use `--near-zone` to move it for a different camera angle. The overlay reports the fraction of each zone's horizontal width covered by qualifying boxes. Overlapping boxes contribute their combined span once. A zone reaches the blocked threshold at 20% coverage.
+
+The policy prefers `STRAIGHT` when the center is below the threshold. With the center blocked, it suggests the side with less coverage if at least one side is below the threshold. When both sides are nearly tied, it keeps the current turn if possible or defaults to `RIGHT`. It suggests `STOP` immediately if the current direction becomes blocked and waits for three consecutive matching frames before showing a new movement suggestion. The preview uses image coordinates. Its coverage numbers do not measure physical clearance or distance, and the suggestions do not control motors.
+
+| Demo scene | Expected suggestion after the scene stabilizes |
+| --- | --- |
+| Center open | `STRAIGHT` |
+| Center blocked, left open, right blocked | `LEFT` |
+| Center blocked, right open, left blocked | `RIGHT` |
+| All three zones blocked | `STOP` |
+
+Replay the same scenes using `--source` with a recorded clip path. Use `--no-display` for a headless run. The launcher prints the number of processed frames assigned to each suggestion when it exits.
+
+## Hand-moved phone test on a flat floor
+
+```mermaid
+flowchart LR
+    A["Live phone frame"] --> B["YOLO obstacle boxes"]
+    C["Phone height and tilt, or printed reference"] --> D["Project box bases onto test surface"]
+    B --> D
+    D --> E["Check forward distance and clearance"]
+    E --> F["Test angled paths and visible side gaps"]
+    F --> G["Show turn angle, pivot to recheck, or stop"]
+```
+
+[phone_detect.py](phone_detect.py) handles capture, inference and drawing. [ground_coach.py](ground_coach.py) estimates the floor geometry and selects walk-mode cues. [decision_policy.py](decision_policy.py) supplies the simpler `--decisions` mode based on image coverage.
+
+Print [the A4 floor reference](floor-reference.pdf) at **actual size (100%)**. Lay it flat off to one side of the test path with the entire sheet in view before you start. A black square should measure **6.5 cm** on each side. If the print was uniformly scaled, pass the measured size with `--marker-cm`. Place obstacles beside the sheet and keep at least two squares visible as you move. Keep the sheet itself free of obstacles. Boxes matching the printed markers remain visible in the preview but are ignored for steering. In Camo, use the rear camera in landscape and keep its lens and framing fixed. Hold the phone low and angle it down enough to see the floor.
+
+From the extracted `vision_detector` folder, start the updated launcher and pass the camera index that worked with Camo.
+
+```powershell
+.\.venv\Scripts\python.exe ..\robot\vision\phone_detect.py --weights best.onnx --source 0 --walk-demo
+```
+
+The preview keeps the YOLO boxes and displays an action. At each frame, it estimates the phone pose relative to the floor and projects the bottom edges of the boxes onto that floor. The forward corridor uses half the virtual rover width plus a side margin. A projected obstacle inside that corridor triggers `STOP` at **10 cm** ahead (`--stop-cm`). Between **10 and 35 cm** ahead, the preview checks `±15°`, `±22.5°`, `±30°`, and `±45°` and displays `LEFT` or `RIGHT` if a candidate is visible and clears the projected obstacles. The turn threshold is configurable with `--turn-cm`. `CLEAR` means no blocking detection within the turn threshold. `NO ROUTE` means the available candidates did not pass, and `HOLD` means the app is waiting for calibration or a stable heading. The default virtual rover width is 24 cm, the side margin is 8 cm, and the test segment is 80 cm. Adjust these with `--rover-cm`, `--margin-cm`, and `--lookahead-cm`. [OpenCV marker pose estimation](https://docs.opencv.org/4.13.0/d5/d1f/calib3d_solvePnP.html)
+
+The distance reports the closest projected obstacle edge in the forward corridor, measured forward from the point below the phone. It is an estimate. The PC assumes a 70° horizontal field of view unless you set `--fov`. Use a tape measure to compare several known distances in the same camera setup. The app models a flat visible floor and the obstacles YOLO detects. It does not infer floor edges, see through occlusions, or execute the suggested maneuver. The simpler `--decisions` mode still works without a printed sheet and displays image-only decisions.
+
+If the full angled driving segment cannot fit in the current view, the app also checks the visible gaps to either side at the obstacle's estimated distance. A `LEFT` or `RIGHT` cue that says `Pivot … and recheck` asks you to turn the phone in place and reassess from the new view. That gap may be narrower than the virtual rover. `NO ROUTE` remains when there is insufficient space to pivot or neither side has a visible gap to look toward.
+
+### Without a printed reference
+
+Set the height of the phone lens above the floor and its downward pitch from horizontal. For example, from `Desktop\vision_detector` with a lens height of 55 cm and the phone pitched 30° downward, run:
+
+```powershell
+.\.venv\Scripts\python.exe ..\robot\vision\phone_detect.py --weights best.onnx --source 0 --walk-demo --camera-height-cm 55 --camera-tilt 30
+```
+
+Hold the phone level side to side. Walk along the flat floor and turn the phone left or right as you follow the cues, keeping the height and downward tilt roughly constant. The app treats those supplied values as fixed, so lifting the phone or changing its pitch changes the true scale without updating the estimate. Use the same lens and Camo crop throughout, and check the displayed distance against a known distance before the demo. For a freely hand-held test with no height or tilt setup, use `--decisions` for the box-based overlay without centimeter estimates.
+
+For a near-floor phone, measure from the floor to the center of the active lens in the exact orientation you will use. With a 3 cm lens height and roughly 8° of downward tilt, start with `--camera-height-cm 3 --camera-tilt 8 --lookahead-cm 50`. At that height, small changes in camera pitch can noticeably change the distance estimate.
+
+For a near-level phone, add `--calibrate-distance-cm 50` in place of `--camera-tilt`. On the floor or tabletop being modeled, mark a point 50 cm straight ahead of the point below the lens and click it in the preview near the image centerline. Calibration uses the supplied height and field of view to estimate pitch. It needs a new click after restarting the demo if the phone angle changes. To verify the stop distance, keep the bottom of the obstacle in view at 10 cm. A camera angle that crops out the contact point can prevent the stop cue from appearing.
+
+To reproduce the tabletop configuration from the repository root, first create `.venv` inside `vision/output/vision_detector` and install its requirements if you have not already done so. Then substitute your lens height and camera index, and click the 50 cm reference. [Windows dependency setup](output/README.md#run-on-windows)
+
+```powershell
+.\vision\output\vision_detector\.venv\Scripts\python.exe .\vision\phone_detect.py --weights .\vision\output\vision_detector\best.onnx --source 0 --walk-demo --camera-height-cm 3 --calibrate-distance-cm 50 --lookahead-cm 50 --rover-cm 14 --margin-cm 3 --turn-cm 35 --stop-cm 10
+```
+
+### Decision checks
+
+Controlled box layouts verified the cases below. A separate 12-frame replay checked that the updated launcher still loads the trained ONNX model and reports decision counts. Verify the cues again on a live tabletop feed before using them in the demo.
+
+| Test layout | Expected cue |
+| --- | --- |
+| Obstacle 50 cm ahead | `CLEAR` with the default 35 cm turn threshold |
+| Obstacle roughly 30–35 cm ahead with one open side | `LEFT` or `RIGHT` toward that side |
+| Full driving segment fails, but a side gap is visible | `Pivot … and recheck` toward the gap |
+| Both sides covered before the stop threshold | `NO ROUTE` |
+| Obstacle in the forward corridor at about 10 cm | `STOP` immediately |
 
 ## Sources
 

@@ -17,7 +17,7 @@ flowchart LR
     G --> I["Obstacle boxes, confidence and timing"]
 ```
 
-The run fine-tuned `yolo11n.pt` for 30 epochs on a Kaggle Tesla T4 with 320 × 320 inputs, batch size 16, and seed 42. The training model has 2.59 million parameters. The deployment export uses ONNX opset 17, batch size 1, and a fixed 320 × 320 RGB input. On the PC, the launcher reads frames from the camera source, runs the detector, and draws the predicted boxes. Steering and path selection are planned for a later phase. [YOLO11 architecture](https://docs.ultralytics.com/models/yolo11/)
+The run fine-tuned `yolo11n.pt` for 30 epochs on a Kaggle Tesla T4 with 320 × 320 inputs, batch size 16, and seed 42. The training model has 2.59 million parameters. The deployment export uses ONNX opset 17, batch size 1, and a fixed 320 × 320 RGB input. On the PC, the exported launcher reads frames from the camera source, runs the detector, and draws the predicted boxes. The current repository launcher can use this same checkpoint for the live direction preview. [YOLO11 architecture](https://docs.ultralytics.com/models/yolo11/) · [Walk-mode setup](../WORKFLOW_AND_SOURCES.md#hand-moved-phone-test-on-a-flat-floor)
 
 ## Held-out test results
 
