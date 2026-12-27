@@ -43,16 +43,16 @@ def _straight_strip(contour, box):
     return ends - top[w//2-n:w//2+n].mean() < max(1.5, .22*h)
 
 
-def openings(gray):
+def openings(gray, levels=range(32, 177, 16), *, adaptive=False):
     """Require compact, locally dark contours. Clipping relaxes shape, not contrast."""
     height, width = gray.shape
     area = width * height
     candidates = []
     # Different exposures of the same opening must not count as multiple hazards.
-    for level in range(32, 177, 16):
+    for level in levels:
         mask = cv2.inRange(gray, 0, level)
-        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, _kernel(5))
-        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, _kernel(3))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, _kernel(9 if adaptive else 5))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, _kernel(7 if adaptive else 3))
         for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
             box = cv2.boundingRect(c)
             x, y, w, h = box
@@ -62,6 +62,8 @@ def openings(gray):
             side = x <= 1 or x+w >= width-1
             size = cv2.contourArea(c)
             fill = size / (w*h)
+            if adaptive and (size < .012*area or fill > .88):
+                continue
             # Borders, walls, long seams and merged backgrounds are not closed rims.
             if size > .42*area or (side and h > .72*height) or w > .93*width:
                 continue
@@ -80,6 +82,8 @@ def openings(gray):
                 continue
             contrast = _contrast(gray, c, box)
             if contrast < (24 if bottom else 30):
+                continue
+            if adaptive and contrast < 42:
                 continue
             if bottom and h < .035*height and w > 8*h and _straight_strip(c, box):
                 item = Detection("unknown", box, "Limite basse incertaine")
@@ -107,14 +111,29 @@ def _scene_openings(frame, gray):
     # Equal channels leave neutral pixels unchanged. A stronger rim can close
     # around an unevenly illuminated interior without lowering shape thresholds.
     signal = cv2.medianBlur(cv2.addWeighted(gray, .5, peak, .5, 0), 3)
-    for candidate in openings(signal):
+    # Bright interiors can merge into the surrounding surface at a fixed
+    # greyscale threshold. Sample the range between the ground's Otsu split
+    # and its bright mode, keeping the more selective shape checks above.
+    value = cv2.medianBlur(peak, 5)
+    ground = value[value.shape[0]//3:]
+    split, bright = cv2.threshold(ground, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+    span = cv2.mean(ground, mask=bright)[0] - split
+    extra = []
+    if span >= 24:
+        levels = {round(split + fraction*span) for fraction in (0, .2, .4, .6)}
+        extra = openings(value, sorted(levels), adaptive=True)
+    for candidate in extra + openings(signal):
         x, y, w, h = candidate.bbox
         pad = max(3, min(w, h)//6)
         local = lift[max(0,y-pad):y+h+pad, max(0,x-pad):x+w+pad]
         if cv2.countNonZero(cv2.inRange(local, 35, 255)) < .12*local.size:
             continue
-        if not any(_overlap_fraction(candidate.bbox, d.bbox) > .55 for d in items):
-            items.append(candidate)
+        # A tiny dark fragment must not hide a reconstructed opening.
+        matches = [d for d in items if _overlap_fraction(candidate.bbox, d.bbox) > .55]
+        if any(d.bbox[2]*d.bbox[3] >= .75*w*h for d in matches):
+            continue
+        items = [d for d in items if d not in matches]
+        items.append(candidate)
     return items
 
 

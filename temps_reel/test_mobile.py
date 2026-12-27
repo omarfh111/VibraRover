@@ -33,6 +33,24 @@ class MobileTests(unittest.TestCase):
             cv2.fillConvexPoly(frame, np.array(points), (12,)*3)
             self.assertEqual([i.kind for i in self.detector.detect_mobile(frame)], ["unknown"])
 
+    def test_bright_interior_requires_adaptive_threshold(self):
+        for color in [(90, 80, 250), (253, 95, 86), (120, 249, 80)]:
+            for x in (225, 370):
+                frame = np.full((360, 640, 3), color, np.uint8)
+                cv2.ellipse(frame, (x, 211), (183, 74), 0, 0, 360, (75, 80, 122), -1)
+                cv2.ellipse(frame, (x, 240), (116, 45), 0, 0, 360, (160, 177, 191), -1)
+                holes = [d.bbox for d in self.detector.detect_mobile(frame) if d.kind == "hole"]
+                self.assertEqual(len(holes), 1)
+                left, top, width, height = holes[0]
+                self.assertAlmostEqual(left+width/2, x, delta=5)
+                self.assertGreater(top+height, 280)
+
+    def test_bright_flat_panel_and_highlights_do_not_make_openings(self):
+        frame = np.full((360, 640, 3), (242, 115, 82), np.uint8)
+        cv2.rectangle(frame, (110, 190), (431, 300), (186, 174, 156), -1)
+        cv2.circle(frame, (527, 239), 48, (248, 248, 248), -1)
+        self.assertFalse(any(d.kind == "hole" for d in self.detector.detect_mobile(frame)))
+
     def test_borders_seams_shadows_and_flat_floor(self):
         for level in (70, 145, 220):
             gray = np.full((360, 640), level, np.uint8)

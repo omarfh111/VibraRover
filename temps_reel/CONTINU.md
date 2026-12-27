@@ -44,6 +44,10 @@ ne suffisent plus pour conclure à un trou.
 Sur une surface très colorée, un second passage mélange le gris et le
 canal le plus lumineux pour reconstruire les contours autour d'un intérieur
 inégalement éclairé. Il conserve les mêmes tests de forme et de contraste.
+Pour les grandes ouvertures, un seuil d'Otsu sur la luminosité maximale
+des canaux délimite une plage de seuils supplémentaires. Les contours
+ainsi récupérés exigent un contraste local plus fort. Un petit fragment
+sombre ne doit pas masquer la silhouette complète.
 Une bande mince et rectiligne en bas de l'image est signalée comme limite
 incertaine. Elle peut arrêter la commande sans être étiquetée comme trou.
 
