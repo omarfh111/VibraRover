@@ -1,0 +1,25 @@
+{
+  "origin": "synthetic_HC_SR04_scenarios_only",
+  "sklearn": "1.8.0",
+  "classes": [
+    "LIBRE",
+    "RALENTIR"
+  ],
+  "seed": 42,
+  "train": 3000,
+  "test": 900,
+  "depth": 3,
+  "tree_bytes": 17,
+  "test_macro_f1_synthetic": 0.9931680161943319,
+  "test_confusion_synthetic": [
+    [
+      517,
+      6
+    ],
+    [
+      0,
+      377
+    ]
+  ],
+  "note": "Le modèle ne décide jamais de supprimer l’arrêt à 20 cm. Pas de validation terrain."
+}
