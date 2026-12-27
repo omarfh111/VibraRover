@@ -4,6 +4,8 @@ Version finale de la simulation. Le rover traverse des sols lisses, rugueux et s
 
 ## Démarrage rapide
 
+Sous Windows, lancer [Demarrer_Webots.cmd](Demarrer_Webots.cmd) après avoir installé Webots. Il ouvre le parcours à six blocs en mode temps réel. Si Webots est installé dans un dossier personnalisé, renseigner `WEBOTS_HOME`. Le [banc PC](../temps_reel/README.md) permet aussi de rejouer la fusion caméra/capteurs et les arbres Uno dans Anaconda.
+
 Depuis le dossier `webots/` du projet complet, ouvrir [VibraRover_Six_Blocs.wbt](simulation/worlds/VibraRover_Six_Blocs.wbt) dans Webots. Appuyer sur **Play** si la simulation est en pause. Le parcours reprend les six blocs de la capture, puis le trou circulaire. Les coordonnées des blocs sont une reconstruction, la scène modifiée n'ayant pas été enregistrée.
 
 Au démarrage, `simulation/mode.txt` est réglé sur `auto`. Le projet lance le modèle INT8 fourni si NumPy et un interpréteur compatible sont installés dans le Python de Webots. À défaut, le bandeau affiche **MODE DEMO AUTO** et le parcours fonctionne avec les classes de sol simulées. `int8` force le modèle, et `demo` force la démo sans dépendance supplémentaire.

@@ -8,13 +8,14 @@ import time
 import cv2
 
 from camera import CameraError, open_camera
+from essai_piste import EssaiPiste
 from simulation import SCENARIOS, render_scene
 from vision import Detector
 
 
 WINDOW = "VibraRover | Vision"
 MODEL = Path(__file__).resolve().parent / "models" / "yolov8n.onnx"
-COLORS = {"obstacle": (60, 194, 252), "hole": (108, 104, 255)}
+COLORS = {"obstacle": (60, 194, 252), "hole": (108, 104, 255), "rim": (241, 202, 79)}
 SCENARIO_LABELS = {
     "mixte": "Obstacles et ouverture",
     "obstacles": "Obstacles",
@@ -29,18 +30,22 @@ def draw_text(image, message, position, size=0.55, color=(232, 238, 243)):
                 size, color, 1, cv2.LINE_AA)
 
 
-def annotate(frame, detections, mode, detail, controls, fps):
+def annotate(frame, detections, mode, detail, controls, fps, active=True):
     height, width = frame.shape[:2]
     image = cv2.copyMakeBorder(frame, 72, 34, 0, 0, cv2.BORDER_CONSTANT,
                                value=(25, 22, 19))
     cv2.line(image, (0, 71), (width, 71), (74, 67, 57), 1)
     draw_text(image, "VibraRover", (16, 33), 0.90)
     draw_text(image, f"{mode} | {detail}", (17, 57), 0.48, (180, 193, 204))
-    count = {kind: sum(item.kind == kind for item in detections) for kind in COLORS}
+    count = {kind: sum(item.kind == kind for item in detections) if active else "--"
+             for kind in COLORS}
     draw_text(image, f"Obstacles {count['obstacle']}", (max(240, width - 305), 32),
               color=COLORS["obstacle"])
     draw_text(image, f"Trous possibles {count['hole']}", (max(365, width - 169), 32),
               color=COLORS["hole"])
+    if count["rim"]:
+        draw_text(image, f"Rebords a verifier {count['rim']}", (max(365, width - 169), 57),
+                  0.46, COLORS["rim"])
     for item in detections:
         x, y, w, h = item.bbox
         color = COLORS[item.kind]
@@ -90,7 +95,10 @@ def self_test():
 
 def display(args):
     simulated = args.mode == "simulation"
-    if args.poids_affines:
+    piste = EssaiPiste(args.seuil_trou if args.seuil_trou is not None else 175) if args.essai_piste else None
+    if piste:
+        predict = piste.detect
+    elif args.poids_affines:
         if not args.poids_affines.is_file():
             raise ValueError(f"Checkpoint introuvable : {args.poids_affines}")
         from functools import partial
@@ -101,9 +109,10 @@ def display(args):
     else:
         if not simulated and not args.sans_yolo and not args.model.is_file():
             raise ValueError(f"Modele YOLO introuvable : {args.model}")
+        default_threshold = 175 if args.mobile else 65
         detector = Detector(None if simulated or args.sans_yolo else args.model,
-                            hole_threshold=args.seuil_trou)
-        predict = detector.detect
+                            hole_threshold=args.seuil_trou if args.seuil_trou is not None else default_threshold)
+        predict = detector.detect_mobile if args.mobile else detector.detect
     capture = None
     window_open = False
     try:
@@ -136,12 +145,27 @@ def display(args):
                     target = min(960, max(640, width))
                     frame = cv2.resize(frame, (target, round(height * target / width)))
                 mode = {"webcam": "Webcam", "telephone": "Telephone", "video": "Video"}[args.mode]
-                detail = ("YOLOv8n affine" if args.poids_affines else
+                detail = ("Main levee | Analyse en direct" if args.mobile else
+                          "YOLOv8n affine" if args.poids_affines else
                           "OpenCV" if args.sans_yolo else "OpenCV + YOLOv8n")
                 controls = "Q ou Echap  Quitter"
             detections = predict(frame)
+            if piste:
+                if piste.recalibrer:
+                    detail = "Detection en pause : replacez la camera ou videz la zone et tapez R."
+                elif piste.reference is not None:
+                    detail = "Piste active. Placez le bac avec le rebord visible."
+                else:
+                    detail = "Liberez la zone et appuyez sur R."
+                controls = "R Memoriser la piste vide   Q Quitter"
+                frame_to_show = frame.copy()
+                x, y, right, bottom = piste.zone(frame)
+                cv2.rectangle(frame_to_show, (x, y), (right, bottom), (105, 225, 178), 2)
+            else:
+                frame_to_show = frame
             fps = 1 / max(time.perf_counter() - started, 0.001)
-            image = annotate(frame, detections, mode, detail, controls, fps)
+            active = piste is None or (piste.reference is not None and not piste.recalibrer)
+            image = annotate(frame_to_show, detections, mode, detail, controls, fps, active)
             if args.image:
                 success, encoded = cv2.imencode(".png", image)
                 if not success:
@@ -154,6 +178,8 @@ def display(args):
             key = cv2.waitKey(delay) & 0xFF
             if key in (ord("q"), 27) or cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                 break
+            if piste and key in (ord("r"), ord("R")):
+                piste.calibrer(frame)
             if simulated and ord("1") <= key < ord("1") + len(SCENARIOS):
                 scenario = SCENARIOS[key - ord("1")]
                 frame_index = 0
@@ -178,10 +204,16 @@ def main():
     model_options = parser.add_mutually_exclusive_group()
     model_options.add_argument("--sans-yolo", action="store_true", help="Utiliser OpenCV seul")
     model_options.add_argument("--poids-affines", type=Path, help="Checkpoint YOLOv8n affine (.pt)")
-    parser.add_argument("--seuil-trou", default=65, type=int,
+    model_options.add_argument("--essai-piste", action="store_true", help="Calibrer une piste fixe avec R")
+    model_options.add_argument("--mobile", action="store_true", help="Analyser sans calibration de piste")
+    parser.add_argument("--seuil-trou", type=int,
                         help="Intensite maximale de l'ouverture sombre (0 a 255)")
     parser.add_argument("--image", type=Path, help="Enregistrer une image PNG et quitter")
     args = parser.parse_args()
+    if args.essai_piste and (args.mode not in ("webcam", "telephone", "video") or args.image):
+        parser.error("Le mode essai piste demande une source video et la fenetre interactive.")
+    if args.mobile and args.mode not in ("webcam", "telephone", "video"):
+        parser.error("Le mode mobile demande une source video.")
     if args.poids_affines and args.mode == "test":
         parser.error("Le mode test verifie les regles OpenCV. Pour le modele affine, utilisez le benchmark.")
     if args.mode in ("webcam", "telephone") and args.source is None:

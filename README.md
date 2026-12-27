@@ -1,11 +1,12 @@
 # VibraRover
 
-Projet de robotique de l'équipe Damacia pour l'inspection de sols en intérieur. Les trois modules se lancent séparément.
+Projet de robotique de l'équipe Damacia pour l'inspection de sols en intérieur. Le banc temps réel réunit les trois arbres Uno et la vision PC dans une simulation de décision.
 
 | Module | Pour démarrer | Comportement |
 | --- | --- | --- |
+| [Banc temps réel](temps_reel/README.md) | [Lanceur Windows](Demarrer_Simulation.cmd) | Rejoue obstacle, dépression, pertes de capteurs et reprise avec les arbres int8 de l'Uno. |
 | [Arduino Uno et Wokwi](uno/README.md) | [Fichiers du montage](uno/wokwi) · [Notebook exécuté](uno/modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) | Trois arbres de décision pour le terrain, les obstacles et les trous. Le rover ralentit ou s'arrête. |
-| [Webots](webots/README.md) | [Parcours à six blocs](webots/simulation/worlds/VibraRover_Six_Blocs.wbt) · [Notebook Kaggle](webots/training/VibraRover_entrainement_Kaggle.ipynb) | Simulation 3D avec contournement, retour sur la piste et arrêt si le passage est bloqué. |
+| [Webots](webots/README.md) | [Lanceur 3D](webots/Demarrer_Webots.cmd) · [Notebook Kaggle](webots/training/VibraRover_entrainement_Kaggle.ipynb) | Simulation 3D avec contournement, retour sur la piste et arrêt si le passage est bloqué. |
 | [Vision sur PC](vision/README.md) | [Notebook de validation](vision/Validation_VibraRover.ipynb) | Détection visuelle sur images, webcam ou flux d'un téléphone. |
 
 Pour lancer les simulations, cloner le dépôt ou extraire toute l'archive de la branche. Le contrôleur Webots a besoin des fichiers voisins des mondes. Le montage Uno utilise ses propres modèles et fonctionne sans caméra. Les résultats sur données synthétiques restent à vérifier sur le rover physique.

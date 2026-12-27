@@ -6,3 +6,5 @@ __pycache__/
 /vision/execution/
 /vision/models/
 /vision/training.log
+/.validation/
+/temps_reel/logs/
