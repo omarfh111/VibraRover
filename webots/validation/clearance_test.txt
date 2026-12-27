@@ -1,0 +1,1 @@
+result=True hole_gap_m=0.0674 wall_gap_m=0.0318 hole_pose=(61.89, 1.3257, -0.0681) block_pose=None collision=False false_holes=0 detours=2 reasons=['OBSTACLE', 'TROU'] phase=arrivee speed=0.000000 x=2.7402 y=0.0081
