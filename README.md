@@ -1,6 +1,16 @@
 # VibraRover
 
-Projet de robotique de l'équipe Damacia pour l'inspection de sols en intérieur. Le cahier des charges prévoit une classification vibratoire sur Arduino Uno R3. Le module de vision fonctionne sur un PC avec une webcam ou le flux d'un téléphone.
+Projet de robotique de l'équipe Damacia pour l'inspection de sols en intérieur. Les trois modules se lancent séparément.
+
+| Module | Pour démarrer | Comportement |
+| --- | --- | --- |
+| [Arduino Uno et Wokwi](uno/README.md) | [Fichiers du montage](uno/wokwi) · [Notebook exécuté](uno/modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) | Trois arbres de décision pour le terrain, les obstacles et les trous. Le rover ralentit ou s'arrête. |
+| [Webots](webots/README.md) | [Parcours à six blocs](webots/simulation/worlds/VibraRover_Six_Blocs.wbt) · [Notebook Kaggle](webots/training/VibraRover_entrainement_Kaggle.ipynb) | Simulation 3D avec contournement, retour sur la piste et arrêt si le passage est bloqué. |
+| [Vision sur PC](vision/README.md) | [Notebook de validation](vision/Validation_VibraRover.ipynb) | Détection visuelle sur images, webcam ou flux d'un téléphone. |
+
+Pour lancer les simulations, cloner le dépôt ou extraire toute l'archive de la branche. Le contrôleur Webots a besoin des fichiers voisins des mondes. Le montage Uno utilise ses propres modèles et fonctionne sans caméra. Les résultats sur données synthétiques restent à vérifier sur le rover physique.
+
+## Validation du module de vision
 
 | Ressource | Contenu |
 | --- | --- |
@@ -10,5 +20,3 @@ Projet de robotique de l'équipe Damacia pour l'inspection de sols en intérieur
 | [Résultats mesurés](vision/resultats/metriques.json) | Précision, rappel, F1, faux positifs, faux négatifs et latence par modèle |
 
 Sur 50 images de test synthétiques, YOLOv8n affiné obtient un F1 macro de **0,992**, contre **0,923** pour le prototype hybride YOLOv8n COCO + OpenCV et **0,929** pour OpenCV seul. Le modèle affiné retrouve les 70 cibles annotées, avec une fausse détection et une latence médiane de 19,6 ms sur le CPU du test. La validation sur des vidéos de piste réelle reste à réaliser.
-
-L'Arduino est prévu pour traiter les vibrations du MPU-6050 et commander les moteurs via le TB6612FNG. Le HC-SR04 garde le rôle d'arrêt frontal à 20 cm ou moins. Le prototype de vision affiche des alertes visuelles sur le PC. Le firmware Arduino et sa simulation Wokwi sont hors du périmètre de ce module.
