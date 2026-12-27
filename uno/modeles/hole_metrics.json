@@ -1,0 +1,24 @@
+{
+  "origin": "synthetic_downward_ToF_only",
+  "sklearn": "1.8.0",
+  "labels": [
+    "SOL_PRESENT",
+    "TROU_PROBABLE"
+  ],
+  "train": 3000,
+  "test": 900,
+  "depth": 3,
+  "tree_bytes": 25,
+  "test_macro_f1_synthetic": 0.952544994375703,
+  "confusion": [
+    [
+      371,
+      27
+    ],
+    [
+      15,
+      487
+    ]
+  ],
+  "note": "Évaluation sur valeurs synthétiques. Pas de calibration ni de validation trou réel."
+}
