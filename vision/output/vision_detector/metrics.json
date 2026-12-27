@@ -1,0 +1,43 @@
+{
+  "architecture": "YOLO11n",
+  "pretrained": "yolo11n.pt",
+  "class_names": [
+    "obstacle"
+  ],
+  "image_size": 320,
+  "requested_epochs": 30,
+  "batch": 16,
+  "seed": 42,
+  "train_device": "Tesla T4",
+  "versions": {
+    "ultralytics": "8.3.240",
+    "torch": "2.11.0+cu130",
+    "opencv-python": "4.14.0.94",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0"
+  },
+  "test": {
+    "odsrihs": {
+      "pytorch": {
+        "precision": 0.8237996734646316,
+        "recall": 0.7148424821440866,
+        "map50": 0.8146317019203989,
+        "map50_95": 0.6402703730674597
+      },
+      "onnx": {
+        "precision": 0.8237996429287575,
+        "recall": 0.714842331755532,
+        "map50": 0.8146316097206096,
+        "map50_95": 0.6402703071571623
+      }
+    },
+    "phone": null
+  },
+  "kaggle_cpu_onnx_on_decoded_images": {
+    "frames": 120,
+    "model_call_fps": 51.844073384690134,
+    "median_ms": 18.600309000021298,
+    "p95_ms": 22.77858849997756,
+    "confidence": 0.3
+  }
+}
