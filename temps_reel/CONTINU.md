@@ -71,3 +71,60 @@ Une vue basse presque uniforme reste inconnue même si l’exposition est
 correcte. Elle ne compte pas dans les cinq images de réarmement.
 Une incertitude proche du centre arrête la commande. La couleur, les
 contrastes et les distances en pixels ne prouvent pas qu'une voie est sûre.
+
+## Évaluation locale
+
+Depuis la racine, avec le modèle COCO et l'environnement ci-dessus, exécuter
+`python -m unittest discover -s temps_reel -v`, puis
+`python temps_reel/evaluate.py .validation/lot`.
+Le dossier du lot doit contenir `images` et `labels`. Chaque image JPEG ou PNG
+a un fichier texte homonyme avec les boîtes YOLO normalisées de classe 0.
+Un fichier vide signifie zéro trou. Une annotation manquante ou une image
+dupliquée arrête le calcul. Le script compare le détecteur mobile de la branche
+et celui du mode continu. Le prototype téléchargé a été évalué séparément
+dans la même boucle locale. Il ne fait pas partie des dépendances.
+
+### Protocole et limites
+
+Seules les boîtes « hole » sont appariées, une à une, par intersection sur
+union décroissante à partir de 0,50. Les bordures incertaines et les objets
+COCO restent des signaux de pilotage sans étiquette de trou. Une fausse
+alerte par image signifie au moins un trou prédit sur une image sans trou.
+Le nombre de candidats sur une image positive ne mesure pas le rappel.
+Ces métriques ne mesurent ni les arrêts intempestifs, ni la profondeur,
+ni la capacité à franchir une voie.
+
+- [HRP4K, Chen et al.](https://doi.org/10.5281/zenodo.21941931),
+  [conversion YOLO](https://huggingface.co/datasets/ashmeera/hrp4k-yolo)
+  à la révision `4968c1e85e8110ac9aa2ee04265ca4f4012c1d9b`.
+  Tri des identifiants 30000 à 30899 par SHA-256 du nombre décimal ASCII.
+  Les 100 premiers ont servi au diagnostic. Une première version a produit
+  60 faux positifs et 89 omissions sur ce lot, avec 16 images négatives sur
+  38 en fausse alerte. Après révision, les 100 suivants ont servi de test.
+- [Pothole Detection v2, Gurgen Hovsepyan](https://huggingface.co/datasets/manot/pothole-segmentation2)
+  à la révision `e1f14d0eb790c1a5d6d2c9e7accee79e17509bd1`.
+  Les 100 premiers noms de fichiers de valid.zip triés par SHA-256 du nom
+  UTF-8. Boîtes COCO converties en YOLO. Aucune image négative dans ce lot.
+
+Ces deux derniers lots étaient réservés avant le test. La présence des
+scènes dans des entraînements tiers antérieurs reste inconnue.
+
+| Lot final | Version | Vrais positifs | Faux positifs | Omissions | Fausses alertes par image négative |
+| --- | --- | ---: | ---: | ---: | ---: |
+| HRP4K | Branche 55d9b07 | 0 | 28 | 119 | 5/25 |
+| HRP4K | Prototype local | 0 | 134 | 119 | 18/25 |
+| HRP4K | Continu | 0 | 12 | 119 | 2/25 |
+| Pothole v2 | Branche 55d9b07 | 4 | 4 | 286 | sans objet |
+| Pothole v2 | Prototype local | 12 | 136 | 278 | sans objet |
+| Pothole v2 | Continu | 1 | 31 | 289 | sans objet |
+
+Le mode continu réduit les fausses alertes du prototype. Sur le second lot,
+il manque davantage de trous et produit plus de faux positifs que la branche.
+Le rappel routier est insuffisant. Les essais sur ouvertures sombres en
+intérieur ne valident pas la détection de dégradations routières.
+
+Avec OpenCV 4.12, huit threads et YOLOv8n sur CPU, après trois préchauffages,
+le redimensionnement et la détection prennent 83,5 ms en médiane et 126,0 ms
+au 95e centile sur HRP4K (10,86 images/s). Pour Pothole v2, 109,0 ms et
+129,3 ms (9,85 images/s). Le chronomètre exclut la lecture disque, le
+décodage, la commande et le tableau de bord. Les mesures dépendent du PC.
