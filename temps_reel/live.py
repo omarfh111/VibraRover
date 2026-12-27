@@ -35,7 +35,7 @@ def analyse(detector, frame):
     image = resize_image(frame.image)
     margins = ground_margins(image)
     items = tuple(detector.detect_mobile(image, margins=margins))
-    visible = visibility(image, margins)
+    visible = visibility(image, margins, items)
     return Observation(frame.generation, frame.sequence, frame.decoded, image, items,
                        visible, (time.perf_counter()-start)*1000, margins)
 

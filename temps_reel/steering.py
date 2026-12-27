@@ -1,13 +1,37 @@
 """Conservative image-space steering for simulated motors only."""
 from collections import deque
 from dataclasses import dataclass
+from math import ceil, hypot
 import cv2
 
 STOP, LEFT, RIGHT, FORWARD = "STOP", "GAUCHE", "DROITE", "AVANCE"
 CLEAR, BLOCKED, UNKNOWN = "LIBRE", "BLOQUE", "INCONNU"
 MAX_AGE = .5
-LANE = .30
 SIDE_CLEAR_SECONDS = 1.0
+# Webots track plus one tyre, and chassis length. The virtual ground
+# span is a simulation assumption, not a measurement from the phone.
+ROVER_WIDTH_MM = 178 + 27
+CHASSIS_LENGTH_MM = 196
+GROUND_SPAN_MM = 700
+
+
+def turn_fraction(bottom, rover_width=ROVER_WIDTH_MM):
+    """Reserve progressively more of the footprint's diagonal near the rover."""
+    near = min(1., max(0., bottom))
+    diagonal = hypot(rover_width, CHASSIS_LENGTH_MM)
+    return (rover_width + near*(diagonal-rover_width)) / GROUND_SPAN_MM
+
+
+def lane_intervals(shape, margins, items):
+    """Pixel intervals for the same swept width used by the planner."""
+    height, width = shape[:2]
+    left, right = margins[0], width-margins[1]
+    span = right-left
+    if span < .5*width or height <= 0 or span < 2:
+        return ()
+    bottom = max(((d.bbox[1]+d.bbox[3])/height for d in items), default=0.)
+    lane = ceil(turn_fraction(bottom)*span)
+    return ((left, left+lane), (right-lane, right))
 
 
 @dataclass(frozen=True)
@@ -19,7 +43,7 @@ class Motion:
     lanes: tuple = (UNKNOWN, UNKNOWN)
 
 
-def visibility(frame, margins=(0, 0)):
+def visibility(frame, margins=(0, 0), items=()):
     """Do not route through black, clipped or heavily obscured ground."""
     h, w = frame.shape[:2]
     region = cv2.cvtColor(frame[int(.46*h):], cv2.COLOR_BGR2GRAY)
@@ -28,13 +52,11 @@ def visibility(frame, margins=(0, 0)):
             or cv2.meanStdDev(region[:, left:w-right])[1][0, 0] < 3):
         # A capped lens can be mid-grey after auto-exposure.
         return False, False, False
-    lane = round(w*LANE)
-    limits = ((left, left+lane), (lane, w-lane), (w-right-lane, w-right))
+    outer = lane_intervals(frame.shape, margins, items)
+    inset = round((w-left-right)*.30)
+    limits = (outer[0], (left+inset, w-right-inset), outer[1])
     result = []
-    for i, (x1, x2) in enumerate(limits):
-        if x1 < left or x2 > w-right or (i != 1 and x1 < w/2 < x2):
-            result.append(False)
-            continue
+    for x1, x2 in limits:
         band = region[:, x1:x2]
         usable = cv2.countNonZero(cv2.inRange(band, 12, 245))
         dark = cv2.countNonZero(cv2.inRange(band, 0, 35))
@@ -45,17 +67,20 @@ def visibility(frame, margins=(0, 0)):
 
 
 def clearance(items, shape, visible, margins=(0, 0)):
-    """Reserve the outer lane plus a margin that grows nearer the wheels."""
+    """Compare the two outer gaps in the visible ground coordinate system."""
     height, width = shape[:2]
-    gaps = [1.-m/width for m in margins]
+    span = width-sum(margins)
+    if span < .5*width or span < 2 or height <= 0:
+        return (UNKNOWN, UNKNOWN), [0., 0.], False, True
+    gaps = [1., 1.]
     lanes = [CLEAR if visible[i] else UNKNOWN for i in (0, 2)]
     edge = False
     danger = not visible[1]
     for item in items:
         x, y, w, h = item.bbox
         bottom = (y+h)/height
-        left, right = x/width, (x+w)/width
-        margin = .035 + .065*max(0., (bottom-.5)*2)
+        left, right = (x-margins[0])/span, (x+w-margins[0])/span
+        required = turn_fraction(bottom)
         if item.kind in ("hole", "rim", "unknown") and bottom >= .86:
             edge = True
             # A turn sweeps the inner front corner through the near centre.
@@ -64,8 +89,9 @@ def clearance(items, shape, visible, margins=(0, 0)):
         if item.kind == "unknown" and left < .6 and right > .4:
             danger = True
         for i, gap in enumerate((left, 1-right)):
-            gaps[i] = min(gaps[i], gap-margin-margins[i]/width)
-            if gaps[i] < LANE:
+            slack = gap-required
+            gaps[i] = min(gaps[i], slack)
+            if slack < 0:
                 if item.kind != "unknown":
                     lanes[i] = BLOCKED
                 elif lanes[i] != BLOCKED:
@@ -101,6 +127,8 @@ class Planner:
         self.count = self.empty = 0
         self.previous_turn = None
         self.history = deque(maxlen=2)
+        self.view = None
+        self.recheck_until = None
         self.clear_since = None
         self.motion = Motion()
 
@@ -126,8 +154,8 @@ class Planner:
         lanes, gaps, edge, danger = clearance(items, shape, visible, margins)
         # Losing a central hazard is not proof that the route is open. Keep
         # this veto across camera resets, including during sensor warm-up.
-        width = shape[1]
-        self.locked |= edge or any(x < .65*width and x+w > .35*width
+        span = shape[1]-sum(margins)
+        self.locked |= edge or any(x < margins[0]+.65*span and x+w > margins[0]+.35*span
                                    for x, _, w, _ in (d.bbox for d in items))
         if items:
             self.recent_hazard = True
@@ -143,6 +171,24 @@ class Planner:
             if stamp-self.last > MAX_AGE:
                 self.reset()
         self.last = stamp
+        # A new occlusion can shrink the image without changing scene scale.
+        # Never interpret a sudden loss of a turning margin as extra room.
+        if self.view is not None:
+            previous_width, previous_margins = self.view
+            allowance = (turn_fraction(1.)-turn_fraction(0.)) * (previous_width-sum(previous_margins))
+            if (shape[1] != previous_width or
+                    any(new-old > allowance for new, old in zip(margins, previous_margins))):
+                self.recheck_until = stamp + SIDE_CLEAR_SECONDS
+                self.history.clear()
+                self.previous_turn = None
+        self.view = (shape[1], margins)
+        if self.recheck_until is not None:
+            if stamp < self.recheck_until:
+                self.target, self.count, self.empty = STOP, 0, 0
+                self.clear_since = None
+                self.motion = Motion(reason="CHAMP MODIFIE")
+                return self.motion
+            self.recheck_until = None
         # Repeated dashboard ticks never age a track. Previous positions can
         # veto a turn, but only a current detection can authorize one.
         previous = self.history[-1] if self.history else ()

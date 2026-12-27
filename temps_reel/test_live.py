@@ -68,6 +68,14 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(sum(ground_margins(self.image)), 106)
             for seq in range(7, 12):
                 self.assertEqual(self.move(seq).action, STOP)
+            for seq in range(12, 22):
+                motion = self.move(seq)
+            self.assertEqual(motion.action, expected)
+            # The remaining gap is now too small even after the view settles.
+            band = self.image[:, :165] if mirror else self.image[:, -165:]
+            band[:] = 48
+            for seq in range(22, 40):
+                self.assertEqual(self.move(seq).action, STOP)
 
     def test_dark_margin_excludes_internal_colour_noise_only(self):
         scene = np.full_like(self.image, 160)

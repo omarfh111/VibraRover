@@ -66,16 +66,27 @@ passer inaperçus. Aucun de ces tests ne mesure la profondeur.
 ## Commande simulée
 
 Le superviseur conserve la priorité. Un arrêt impose immédiatement zéro
-aux deux roues et annule la confirmation en cours. Les voies extérieures
-occupent chacune 30 % de la largeur. Pour tourner, il faut aussi une marge
-de 3,5 à 10 % selon la hauteur du bas de la boîte. Ce calcul en pixels
-approxime le passage du châssis et ne garantit aucune distance physique.
+aux deux roues et annule la confirmation en cours. Les deux voies utilisent
+la largeur visible entre les bandes sombres. Le repère central, les
+rectangles de guidage et les marges de virage suivent ce même cadrage.
 Une zone mal exposée ou un coin ambigu ne constitue pas une voie libre.
 Si aucune voie ne convient, ou si le centre proche est dangereux, arrêt.
 
+La simulation suppose que la largeur utile représente 700 mm de sol.
+Le [modèle Webots](../webots/simulation/worlds/VibraRover_Obstacle_et_Trou.wbt)
+donne 178 mm entre centres de roues, 27 mm par pneu et 196 mm de longueur
+de châssis. La largeur hors tout simulée est donc de 205 mm. Selon la
+position verticale du bas de chaque détection, l'espace nécessaire passe
+linéairement de cette largeur à la diagonale du rectangle englobant
+(environ 284 mm en bas de l'image). Chaque voie doit convenir à toutes
+les détections. Le téléphone ne mesure ni la profondeur ni la largeur
+réelle du sol. Cette approximation ne valide pas un trajet physique.
+
 Les colonnes sombres contiguës aux bords latéraux sont déduites du passage
-disponible. Les rectangles de guidage se décalent vers l'intérieur sans
-réduire la largeur nécessaire au virage. Une petite tache colorée dans une
+disponible. Si moins de la moitié de l'image reste visible, arrêt.
+Si une bande gagne brusquement plus que la réserve de virage (différence
+entre diagonale et largeur projetées), le simulateur s'arrête une seconde
+puis exige une nouvelle confirmation sur plusieurs images. Une petite tache colorée dans une
 bande exclue ne crée pas un second obstacle. Une bande sombre peut aussi
 provenir d'un objet réel. Elle reste indisponible pour la manœuvre.
 Chaque voie doit rester visible au premier plan, près du bas de l'image.

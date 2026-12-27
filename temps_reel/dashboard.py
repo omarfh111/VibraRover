@@ -2,7 +2,7 @@
 import cv2
 import numpy as np
 
-from steering import LANE, LEFT, RIGHT, STOP, CLEAR, BLOCKED
+from steering import lane_intervals, LEFT, RIGHT, STOP, CLEAR, BLOCKED
 
 INK = (32, 22, 15)
 PANEL = (51, 37, 26)
@@ -45,9 +45,9 @@ def render(controller, row, obs=None, preview=None):
         view = canvas[dy:dy+h, dx:dx+w]
         view[:] = cv2.resize(image, (w, h))
         if obs:
-            left, right = (round(px*scale) for px in obs.margins)
-            for start, state in zip((left, w-right-int(LANE*w)), motion.lanes):
-                cv2.rectangle(view, (start, int(.46*h)), (start+int(LANE*w)-1, h-1),
+            lanes = lane_intervals(image.shape, obs.margins, obs.items)
+            for (start, end), state in zip(lanes, motion.lanes):
+                cv2.rectangle(view, (round(start*scale), int(.46*h)), (round(end*scale)-1, h-1),
                               lane_color(state), 2)
             for d in obs.items:
                 x, y, bw, bh = (round(value*scale) for value in d.bbox)
