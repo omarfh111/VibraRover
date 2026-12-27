@@ -41,6 +41,12 @@ issus de plusieurs seuils comptent une seule fois. Un objet saturé et compact
 peut compléter les classes de YOLO. Les rebords sans contraste intérieur
 ne suffisent plus pour conclure à un trou.
 
+Sur une surface très colorée, un second passage mélange le gris et le
+canal le plus lumineux pour reconstruire les contours autour d'un intérieur
+inégalement éclairé. Il conserve les mêmes tests de forme et de contraste.
+Une bande mince et rectiligne en bas de l'image est signalée comme limite
+incertaine. Elle peut arrêter la commande sans être étiquetée comme trou.
+
 Une ombre, un bord du décor ou un objet sombre peuvent encore tromper la
 caméra. Une petite ouverture, une fente ou un trou peu contrasté peuvent
 passer inaperçus. Aucun de ces tests ne mesure la profondeur.

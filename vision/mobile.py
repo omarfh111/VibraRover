@@ -31,6 +31,18 @@ def _contrast(gray, contour, box):
     return outside.mean() - inside
 
 
+def _straight_strip(contour, box):
+    """A thin straight boundary lacks the arch of a clipped opening."""
+    x, y, w, h = box
+    mask = np.zeros((h, w), np.uint8)
+    cv2.drawContours(mask, [contour - (x, y)], -1, 1, cv2.FILLED)
+    top = np.argmax(mask, axis=0)
+    # A linear slope cancels when comparing the middle to both ends.
+    n = max(1, w // 6)
+    ends = (top[:n].mean() + top[-n:].mean()) / 2
+    return ends - top[w//2-n:w//2+n].mean() < max(1.5, .22*h)
+
+
 def openings(gray):
     """Require compact, locally dark contours. Clipping relaxes shape, not contrast."""
     height, width = gray.shape
@@ -69,7 +81,9 @@ def openings(gray):
             contrast = _contrast(gray, c, box)
             if contrast < (24 if bottom else 30):
                 continue
-            if side:
+            if bottom and h < .035*height and w > 8*h and _straight_strip(c, box):
+                item = Detection("unknown", box, "Limite basse incertaine")
+            elif side:
                 item = Detection("unknown", box, "Bord lateral incertain")
             else:
                 item = Detection("hole", box, "Trou au bord" if bottom else "Trou possible")
@@ -82,12 +96,34 @@ def openings(gray):
     return result
 
 
+def _scene_openings(frame, gray):
+    """Use colour brightness to recover incomplete rims on saturated surfaces."""
+    items = openings(gray)
+    b, g, r = cv2.split(frame)
+    peak = cv2.max(cv2.max(b, g), r)
+    lift = cv2.subtract(peak, gray)
+    if cv2.countNonZero(cv2.inRange(lift, 35, 255)) < .03*gray.size:
+        return items
+    # Equal channels leave neutral pixels unchanged. A stronger rim can close
+    # around an unevenly illuminated interior without lowering shape thresholds.
+    signal = cv2.medianBlur(cv2.addWeighted(gray, .5, peak, .5, 0), 3)
+    for candidate in openings(signal):
+        x, y, w, h = candidate.bbox
+        pad = max(3, min(w, h)//6)
+        local = lift[max(0,y-pad):y+h+pad, max(0,x-pad):x+w+pad]
+        if cv2.countNonZero(cv2.inRange(local, 35, 255)) < .12*local.size:
+            continue
+        if not any(_overlap_fraction(candidate.bbox, d.bbox) > .55 for d in items):
+            items.append(candidate)
+    return items
+
+
 class MobileDetector(Detector):
     """Live pipeline. The legacy replay and training benchmarks stay independent."""
 
     def detect_mobile(self, frame):
         gray = cv2.medianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 3)
-        items = openings(gray)
+        items = _scene_openings(frame, gray)
         height, width = gray.shape
         if self.model is not None:
             for obj in self._recognize_objects(frame):

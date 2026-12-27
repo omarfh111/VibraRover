@@ -13,6 +13,26 @@ class MobileTests(unittest.TestCase):
     def setUp(self):
         self.detector = MobileDetector()
 
+    def test_uneven_interior_on_coloured_surfaces(self):
+        for color in [(205, 60, 60), (60, 75, 226), (196, 63, 157)]:
+            for x in (140, 335, 482):
+                with self.subTest(color=color, x=x):
+                    frame = np.full((360, 640, 3), color, np.uint8)
+                    cv2.ellipse(frame, (x, 230), (91, 37), 0, 0, 360, (48,)*3, -1)
+                    cv2.ellipse(frame, (x, 246), (66, 21), 0, 0, 360, (94,)*3, -1)
+                    items = self.detector.detect_mobile(frame)
+                    self.assertEqual([i.kind for i in items], ["hole"])
+                    bx, _, w, h = items[0].bbox
+                    self.assertAlmostEqual(bx+w/2, x, delta=4)
+                    self.assertGreater(h, 65)
+
+    def test_thin_sloped_border_is_uncertain_not_a_hole(self):
+        for h in (4, 8, 10):
+            frame = np.full((360, 640, 3), 178, np.uint8)
+            points = [(120, 360-h), (500, 362-h), (500, 359), (120, 359)]
+            cv2.fillConvexPoly(frame, np.array(points), (12,)*3)
+            self.assertEqual([i.kind for i in self.detector.detect_mobile(frame)], ["unknown"])
+
     def test_borders_seams_shadows_and_flat_floor(self):
         for level in (70, 145, 220):
             gray = np.full((360, 640), level, np.uint8)
