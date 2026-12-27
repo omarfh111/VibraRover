@@ -1,0 +1,21 @@
+{
+  "simulated_AVR8js": true,
+  "timings_not_hardware_measurements": true,
+  "simulated_20cm_stops": 10,
+  "three_models_and_sensor_fallback_verified": true,
+  "hole_model_triggered_at_115mm_in_synthetic_demo": true,
+  "hole_sensor_only_triggered_at_250mm": true,
+  "hole_sensor_loss_stops": true,
+  "synthetic_hole_model_stop_delay_us": 19999,
+  "synthetic_hole_raw_stop_delay_us": 21612,
+  "relative_approach_detected_by_model_at_50_cm": true,
+  "max_simulated_echo_change_to_standby_us": 53225,
+  "synthetic_demo_transition_to_pwm_us": [
+    389456,
+    519476
+  ],
+  "simulated_inference_p95_us": 36,
+  "sampled_stack_max_bytes": 125,
+  "raw_log_samples_at_100hz": 37,
+  "range_measurements_triggered": 402
+}
