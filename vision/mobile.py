@@ -23,7 +23,12 @@ def _contrast(gray, contour, box):
     ring = cv2.subtract(cv2.dilate(mask, _kernel(2*pad+1)), mask)
     if cv2.countNonZero(ring) < 24:
         return 0
-    return cv2.mean(patch, mask=ring)[0] - cv2.mean(patch, mask=mask)[0]
+    inside = cv2.mean(patch, mask=mask)[0]
+    outside = patch[ring != 0]
+    # A single bright neighbour (paint, horizon) must not dominate the mean.
+    if np.count_nonzero(outside > inside+16) < .72*outside.size:
+        return 0
+    return outside.mean() - inside
 
 
 def openings(gray):
@@ -39,7 +44,7 @@ def openings(gray):
         for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
             box = cv2.boundingRect(c)
             x, y, w, h = box
-            if y+h < .43*height or y <= 1 or w < .055*width or h < 3:
+            if y+h/2 < .48*height or y <= 1 or w < .025*width or h < 3:
                 continue
             bottom = y+h >= height-2
             side = x <= 1 or x+w >= width-1
@@ -53,19 +58,19 @@ def openings(gray):
             if bottom:
                 if side and h > .55*height:
                     continue  # a tall corner has too little visible perimeter
-                if size < max(28, .00035*area) or not .40 <= fill <= .93 or w/h < .38:
+                if w < width*.055 or size < max(28, .00035*area) or not .40 <= fill <= .93 or w/h < .38:
                     continue
-            elif (size < .0018*area or not .49 <= fill <= .91
-                  or not .55 <= w/h <= 5.5):
+            elif (size < max(60, .00040*area) or not .52 <= fill <= .90
+                  or not .6 <= w/h <= 3.5):
                 continue
             hull = cv2.contourArea(cv2.convexHull(c))
-            if size < .79*hull:
+            if size < (.79 if bottom else .86)*hull:
                 continue
             contrast = _contrast(gray, c, box)
-            if contrast < (24 if bottom else 29):
+            if contrast < (24 if bottom else 30):
                 continue
-            if side and bottom:
-                item = Detection("unknown", box, "Coin incertain")
+            if side:
+                item = Detection("unknown", box, "Bord lateral incertain")
             else:
                 item = Detection("hole", box, "Trou au bord" if bottom else "Trou possible")
             candidates.append((contrast, item))

@@ -55,3 +55,12 @@ class MobileTests(unittest.TestCase):
         frame[:] = 160
         cv2.ellipse(frame, (630, 360), (110, 80), 0, 0, 360, (40, 40, 40), -1)
         self.assertEqual(self.detector.detect_mobile(frame)[0].kind, "unknown")
+
+    def test_small_compact_opening_and_elongated_shadow(self):
+        frame = np.full((360, 640, 3), 160, np.uint8)
+        cv2.ellipse(frame, (230, 215), (75, 12), 0, 0, 360, (55, 55, 55), -1)
+        cv2.ellipse(frame, (400, 230), (12, 7), 0, 0, 360, (55, 55, 55), -1)
+        items = self.detector.detect_mobile(frame)
+        self.assertEqual(len(items), 1)
+        self.assertGreater(items[0].bbox[0], 380)
+        self.assertEqual(items[0].kind, "hole")
