@@ -1,0 +1,14 @@
+{
+  "name": "Roue 2WD + moteur DC (vue logique)",
+  "author": "VibraRover",
+  "pins": [
+    "M1",
+    "M2",
+    "",
+    ""
+  ],
+  "display": {
+    "width": 142,
+    "height": 66
+  }
+}
