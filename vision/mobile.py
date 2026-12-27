@@ -1,0 +1,99 @@
+"""Geometry and photometry for the actual image, before any dashboard padding."""
+import cv2
+import numpy as np
+
+from vision import Detection, Detector, _kernel, _overlap_fraction
+
+
+def resize_image(frame):
+    h, w = frame.shape[:2]
+    scale = min(640 / w, 480 / h, 1)
+    return cv2.resize(frame, (max(1, round(w * scale)), max(1, round(h * scale))),
+                      interpolation=cv2.INTER_AREA)
+
+
+def _contrast(gray, contour, box):
+    """Compare with a ring restricted to visible pixels, including at the edge."""
+    x, y, w, h = box
+    pad = max(4, min(14, round(min(w, h) * .14)))
+    left, top = max(0, x - pad), max(0, y - pad)
+    patch = gray[top:y+h+pad, left:x+w+pad]
+    mask = np.zeros_like(patch)
+    cv2.drawContours(mask, [contour - (left, top)], -1, 255, cv2.FILLED)
+    ring = cv2.subtract(cv2.dilate(mask, _kernel(2*pad+1)), mask)
+    if cv2.countNonZero(ring) < 24:
+        return 0
+    return cv2.mean(patch, mask=ring)[0] - cv2.mean(patch, mask=mask)[0]
+
+
+def openings(gray):
+    """Require compact, locally dark contours. Clipping relaxes shape, not contrast."""
+    height, width = gray.shape
+    area = width * height
+    candidates = []
+    # Different exposures of the same opening must not count as multiple hazards.
+    for level in range(32, 177, 16):
+        mask = cv2.inRange(gray, 0, level)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, _kernel(5))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, _kernel(3))
+        for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
+            box = cv2.boundingRect(c)
+            x, y, w, h = box
+            if y+h < .43*height or y <= 1 or w < .055*width or h < 3:
+                continue
+            bottom = y+h >= height-2
+            side = x <= 1 or x+w >= width-1
+            size = cv2.contourArea(c)
+            fill = size / (w*h)
+            # Borders, walls, long seams and merged backgrounds are not closed rims.
+            if size > .42*area or (side and h > .72*height) or w > .93*width:
+                continue
+            if side and w < .10*width:
+                continue
+            if bottom:
+                if side and h > .55*height:
+                    continue  # a tall corner has too little visible perimeter
+                if size < max(28, .00035*area) or not .40 <= fill <= .93 or w/h < .38:
+                    continue
+            elif (size < .0018*area or not .49 <= fill <= .91
+                  or not .55 <= w/h <= 5.5):
+                continue
+            hull = cv2.contourArea(cv2.convexHull(c))
+            if size < .79*hull:
+                continue
+            contrast = _contrast(gray, c, box)
+            if contrast < (24 if bottom else 29):
+                continue
+            if side and bottom:
+                item = Detection("unknown", box, "Coin incertain")
+            else:
+                item = Detection("hole", box, "Trou au bord" if bottom else "Trou possible")
+            candidates.append((contrast, item))
+
+    result = []
+    for _, item in sorted(candidates, key=lambda pair: pair[0], reverse=True):
+        if not any(_overlap_fraction(item.bbox, old.bbox) > .55 for old in result):
+            result.append(item)
+    return result
+
+
+class MobileDetector(Detector):
+    """Live pipeline. The legacy replay and training benchmarks stay independent."""
+
+    def detect_mobile(self, frame):
+        gray = cv2.medianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 3)
+        items = openings(gray)
+        height, width = gray.shape
+        if self.model is not None:
+            for obj in self._recognize_objects(frame):
+                x, y, w, h = obj.bbox
+                if obj.score >= .50 and y+h >= height*.48 and w*h >= .002*width*height:
+                    items.append(obj)
+        # A compact, saturated foreground can be outside the COCO vocabulary.
+        for obj in self._find_colored_obstacles(frame):
+            x, y, w, h = obj.bbox
+            if y+h < .55*height or min(w, h) < .055*min(width, height):
+                continue
+            if not any(_overlap_fraction(obj.bbox, d.bbox) > .45 for d in items):
+                items.append(obj)
+        return items

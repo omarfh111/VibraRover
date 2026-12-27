@@ -1,0 +1,57 @@
+from pathlib import Path
+import sys
+import unittest
+import cv2
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vision"))
+from mobile import MobileDetector, resize_image
+from vision import Detection
+
+
+class MobileTests(unittest.TestCase):
+    def setUp(self):
+        self.detector = MobileDetector()
+
+    def test_borders_seams_shadows_and_flat_floor(self):
+        for level in (70, 145, 220):
+            gray = np.full((360, 640), level, np.uint8)
+            gray[:, :70] = 5
+            gray[-9:, :] = 15
+            cv2.line(gray, (160, 280), (620, 243), 10, 7)
+            cv2.ellipse(gray, (350, 190), (80, 37), 0, 0, 360, level-14, -1)
+            frame = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+            self.assertEqual(self.detector.detect_mobile(frame), [])
+
+    def test_opening_at_different_scales_and_clipping(self):
+        for w, h in [(640, 360), (320, 480), (480, 360)]:
+            for x in (.25, .5, .75):
+                for y in (.68, .97, 1.06, 1.12):
+                    with self.subTest(w=w, x=x, y=y):
+                        frame = np.full((h, w, 3), 185, np.uint8)
+                        cv2.ellipse(frame, (int(w*x), int(h*y)), (int(.18*w), int(.15*h)),
+                                    0, 0, 360, (46, 46, 46), -1)
+                        items = self.detector.detect_mobile(frame)
+                        self.assertEqual([d.kind for d in items], ["hole"])
+                        bx, by, bw, bh = items[0].bbox
+                        self.assertAlmostEqual(bx+bw/2, w*x, delta=.03*w)
+                        if y > .9:
+                            self.assertGreaterEqual(by+bh, h-2)
+
+    def test_outer_lane_and_colour_without_coco(self):
+        frame = np.full((360, 640, 3), 170, np.uint8)
+        cv2.rectangle(frame, (500, 160), (620, 295), (15, 120, 235), -1)
+        self.assertEqual(self.detector.detect_mobile(frame)[0].kind, "obstacle")
+        self.detector.model = object()
+        obj = Detection("obstacle", (560, 160, 66, 150), "test", .9)
+        self.detector._recognize_objects = lambda frame: [obj]
+        self.assertEqual(self.detector.detect_mobile(frame), [obj])
+        self.assertEqual(resize_image(np.zeros((960, 480, 3), np.uint8)).shape, (480, 240, 3))
+
+    def test_tall_dark_corner_is_not_a_hole(self):
+        frame = np.full((360, 640, 3), 160, np.uint8)
+        cv2.ellipse(frame, (630, 360), (240, 240), 0, 0, 360, (40, 40, 40), -1)
+        self.assertEqual(self.detector.detect_mobile(frame), [])
+        frame[:] = 160
+        cv2.ellipse(frame, (630, 360), (110, 80), 0, 0, 360, (40, 40, 40), -1)
+        self.assertEqual(self.detector.detect_mobile(frame)[0].kind, "unknown")
