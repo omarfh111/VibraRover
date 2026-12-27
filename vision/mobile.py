@@ -12,6 +12,21 @@ def resize_image(frame):
                       interpolation=cv2.INTER_AREA)
 
 
+def ground_margins(frame):
+    """Contiguous underlit columns on either edge, in original image pixels."""
+    h, w = frame.shape[:2]
+    gray = cv2.cvtColor(frame[int(.46*h):], cv2.COLOR_BGR2GRAY)
+    dark = cv2.inRange(gray, 0, 72)
+    columns = cv2.reduce(dark, 0, cv2.REDUCE_AVG, dtype=cv2.CV_32F)
+    # Bridge isolated reflections or compression noise within a border.
+    radius = max(2, round(.008*w))
+    columns = cv2.morphologyEx(columns, cv2.MORPH_CLOSE, np.ones((1, 2*radius+1), np.uint8))
+    exposed = np.flatnonzero(columns[0] < .70*255)
+    if not exposed.size:
+        return w//2, w-w//2
+    return int(exposed[0]), int(w-1-exposed[-1])
+
+
 def _contrast(gray, contour, box):
     """Compare with a ring restricted to visible pixels, including at the edge."""
     x, y, w, h = box
@@ -158,7 +173,7 @@ class MobileDetector(Detector):
 
     object_threshold = .30
 
-    def detect_mobile(self, frame):
+    def detect_mobile(self, frame, *, margins=None):
         gray = cv2.medianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 3)
         items = _scene_openings(frame, gray)
         height, width = gray.shape
@@ -177,10 +192,15 @@ class MobileDetector(Detector):
             if not any(d.kind == "obstacle" and _overlap_fraction(obj.bbox, d.bbox) > .70
                        and d.bbox[2]*d.bbox[3] >= .8*obj.bbox[2]*obj.bbox[3] for d in items):
                 items.append(obj)
-        # A compact, saturated foreground can be outside the COCO vocabulary.
+        # Ignore only small colour fragments contained in excluded dark bands.
+        # The bands themselves never contribute to steering clearance.
+        left, right = ground_margins(frame) if margins is None else margins
         for obj in self._find_colored_obstacles(frame):
             x, y, w, h = obj.bbox
             if y+h < .55*height or min(w, h) < .055*min(width, height):
+                continue
+            exposed = max(0, min(x+w, width-right) - max(x, left))
+            if w < .12*width and exposed < .25*w:
                 continue
             if not any(_overlap_fraction(obj.bbox, d.bbox) > .45 for d in items):
                 items.append(obj)

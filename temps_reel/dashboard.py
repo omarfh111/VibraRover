@@ -45,8 +45,8 @@ def render(controller, row, obs=None, preview=None):
         view = canvas[dy:dy+h, dx:dx+w]
         view[:] = cv2.resize(image, (w, h))
         if obs:
-            for i, state in enumerate(motion.lanes):
-                start = round(i*(1-LANE)*w)
+            left, right = (round(px*scale) for px in obs.margins)
+            for start, state in zip((left, w-right-int(LANE*w)), motion.lanes):
                 cv2.rectangle(view, (start, int(.46*h)), (start+int(LANE*w)-1, h-1),
                               lane_color(state), 2)
             for d in obs.items:

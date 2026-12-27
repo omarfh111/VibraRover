@@ -14,7 +14,7 @@ from modeles_uno import ROOT, TerrainWindow, TERRAIN, UnoModels, replay_passes
 from steering import MAX_AGE, Planner, visibility
 
 sys.path.insert(0, str(ROOT / "vision"))
-from mobile import MobileDetector, resize_image
+from mobile import MobileDetector, ground_margins, resize_image
 from stream import Stream
 
 
@@ -27,15 +27,17 @@ class Observation:
     items: tuple
     visible: tuple
     processing_ms: float
+    margins: tuple = (0, 0)
 
 
 def analyse(detector, frame):
     start = time.perf_counter()
     image = resize_image(frame.image)
-    items = tuple(detector.detect_mobile(image))
-    visible = visibility(image)
+    margins = ground_margins(image)
+    items = tuple(detector.detect_mobile(image, margins=margins))
+    visible = visibility(image, margins)
     return Observation(frame.generation, frame.sequence, frame.decoded, image, items,
-                       visible, (time.perf_counter()-start)*1000)
+                       visible, (time.perf_counter()-start)*1000, margins)
 
 
 class Controller:
@@ -90,7 +92,7 @@ class Controller:
             kinds = {d.kind for d in obs.items}
             base = self.supervisor.decide(self.terrain, imu, kinds, round((now-obs.stamp)*1000))
             motion = self.planner.decide(base, obs.stamp, now, obs.items,
-                                         obs.image.shape, obs.visible)
+                                         obs.image.shape, obs.visible, margins=obs.margins)
         if not (motion.left or motion.right):
             self.terrain_window = TerrainWindow()
             self.terrain = None

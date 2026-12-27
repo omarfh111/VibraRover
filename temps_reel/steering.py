@@ -18,27 +18,35 @@ class Motion:
     lanes: tuple = (UNKNOWN, UNKNOWN)
 
 
-def visibility(frame):
+def visibility(frame, margins=(0, 0)):
     """Do not route through black, clipped or heavily obscured ground."""
     h, w = frame.shape[:2]
     region = cv2.cvtColor(frame[int(.46*h):], cv2.COLOR_BGR2GRAY)
-    if min(region.shape) < 8 or cv2.meanStdDev(region)[1][0, 0] < 3:
+    left, right = margins
+    if (min(region.shape) < 8 or w-left-right < .5*w
+            or cv2.meanStdDev(region[:, left:w-right])[1][0, 0] < 3):
         # A capped lens can be mid-grey after auto-exposure.
         return False, False, False
-    limits = (0, round(w*LANE), round(w*(1-LANE)), w)
+    lane = round(w*LANE)
+    limits = ((left, left+lane), (lane, w-lane), (w-right-lane, w-right))
     result = []
-    for x1, x2 in zip(limits, limits[1:]):
+    for i, (x1, x2) in enumerate(limits):
+        if x1 < left or x2 > w-right or (i != 1 and x1 < w/2 < x2):
+            result.append(False)
+            continue
         band = region[:, x1:x2]
         usable = cv2.countNonZero(cv2.inRange(band, 12, 245))
         dark = cv2.countNonZero(cv2.inRange(band, 0, 35))
-        result.append(usable > .55*band.size and dark < .65*band.size)
+        near = band[-max(2, h//12):]
+        floor = cv2.countNonZero(cv2.inRange(near, 24, 245))
+        result.append(usable > .55*band.size and dark < .65*band.size and floor > .60*near.size)
     return tuple(result)
 
 
-def clearance(items, shape, visible):
+def clearance(items, shape, visible, margins=(0, 0)):
     """Reserve the outer lane plus a margin that grows nearer the wheels."""
     height, width = shape[:2]
-    gaps = [1., 1.]
+    gaps = [1.-m/width for m in margins]
     lanes = [CLEAR if visible[i] else UNKNOWN for i in (0, 2)]
     edge = False
     danger = not visible[1]
@@ -55,7 +63,7 @@ def clearance(items, shape, visible):
         if item.kind == "unknown" and left < .6 and right > .4:
             danger = True
         for i, gap in enumerate((left, 1-right)):
-            gaps[i] = min(gaps[i], gap-margin)
+            gaps[i] = min(gaps[i], gap-margin-margins[i]/width)
             if gaps[i] < LANE:
                 if item.kind != "unknown":
                     lanes[i] = BLOCKED
@@ -102,12 +110,12 @@ class Planner:
         self.motion = Motion(reason=reason)
         return self.motion
 
-    def decide(self, base, stamp, now, items, shape, visible, emergency=False):
+    def decide(self, base, stamp, now, items, shape, visible, emergency=False, *, margins=(0, 0)):
         if emergency:
             return self.stop("ARRET URGENCE")
         if stamp is None or not 0 <= now-stamp <= MAX_AGE:
             return self.stop("IMAGE PERIMEE")
-        lanes, gaps, edge, danger = clearance(items, shape, visible)
+        lanes, gaps, edge, danger = clearance(items, shape, visible, margins)
         # Losing a central hazard is not proof that the route is open. Keep
         # this veto across camera resets, including during sensor warm-up.
         width = shape[1]

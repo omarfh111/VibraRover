@@ -10,9 +10,9 @@ import numpy as np
 
 from live import Controller, Journal, analyse, run_live
 from dashboard import render
-from mobile import MobileDetector
+from mobile import MobileDetector, ground_margins
 from stream import Frame
-from steering import RIGHT, STOP
+from steering import LEFT, RIGHT, STOP
 
 
 class IntegrationTests(unittest.TestCase):
@@ -51,6 +51,40 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(m.action, RIGHT)
             veto = self.move(8, **kwargs)
             self.assertEqual((veto.action, veto.left, veto.right), (STOP, 0, 0))
+
+    def test_mirrored_turns_and_reducing_exposed_ground(self):
+        scene = np.full_like(self.image, 176)
+        scene[:, :300] = (48, 203, 104)
+        for mirror, expected in ((False, RIGHT), (True, LEFT)):
+            self.c = Controller()
+            self.image = cv2.flip(scene, 1) if mirror else scene.copy()
+            for seq in range(1, 7):
+                motion = self.move(seq)
+            self.assertEqual(motion.action, expected)
+            # A dark margin occupies part of the apparent gap. Neither the
+            # previous turn nor the margin can be used as evidence of clearance.
+            band = self.image[:, :106] if mirror else self.image[:, -106:]
+            band[:] = 48
+            self.assertEqual(sum(ground_margins(self.image)), 106)
+            for seq in range(7, 12):
+                self.assertEqual(self.move(seq).action, STOP)
+
+    def test_dark_margin_excludes_internal_colour_noise_only(self):
+        scene = np.full_like(self.image, 160)
+        scene[:, -80:] = 42
+        scene[180:270, 580:622] = (19, 48, 92)
+        self.assertEqual(ground_margins(scene), (0, 80))
+        self.assertEqual(self.detector.detect_mobile(scene), [])
+        scene[180:270, 505:590] = (27, 140, 224)
+        self.assertIn("obstacle", [d.kind for d in self.detector.detect_mobile(scene)])
+
+    def test_uniform_floor_with_letterbox_does_not_confirm_clearance(self):
+        self.image[:] = 135
+        self.image[:, :50] = 15
+        self.image[:, -65:] = 30
+        for seq in range(1, 10):
+            self.assertEqual(self.move(seq).action, STOP)
+        self.assertEqual(self.c.planner.empty, 0)
 
     def test_dashboard_and_rotating_status(self):
         self.c.step(0, None, None, paused=True)

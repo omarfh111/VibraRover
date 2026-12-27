@@ -73,6 +73,13 @@ approxime le passage du châssis et ne garantit aucune distance physique.
 Une zone mal exposée ou un coin ambigu ne constitue pas une voie libre.
 Si aucune voie ne convient, ou si le centre proche est dangereux, arrêt.
 
+Les colonnes sombres contiguës aux bords latéraux sont déduites du passage
+disponible. Les rectangles de guidage se décalent vers l'intérieur sans
+réduire la largeur nécessaire au virage. Une petite tache colorée dans une
+bande exclue ne crée pas un second obstacle. Une bande sombre peut aussi
+provenir d'un objet réel. Elle reste indisponible pour la manœuvre.
+Chaque voie doit rester visible au premier plan, près du bas de l'image.
+
 Une nouvelle direction demande trois images distinctes et la reprise en
 ligne droite en demande cinq. Une faible différence de largeur conserve
 le dernier virage si les deux côtés restent libres. En cas de changement,
