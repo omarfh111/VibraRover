@@ -23,7 +23,7 @@ L'arbre de fusion entraîné sur PC reçoit trois signaux issus de l'image (obst
 
 ## Essayer avec le téléphone
 
-Ouvrir [Demarrer_Fusion_Telephone.cmd](../Demarrer_Fusion_Telephone.cmd) et coller l'URL MJPEG ou RTSP. L'image du téléphone passe dans YOLOv8n COCO et la recherche OpenCV d'ouvertures. Les distances, les vibrations et le mouvement restent simulés. Les étapes du banc continuent à injecter les défauts et une coupure caméra. Le rover physique reste hors de ce banc.
+Ouvrir [Demarrer_Fusion_Telephone.cmd](../Demarrer_Fusion_Telephone.cmd) et coller l'URL MJPEG ou RTSP pour le [mode continu](CONTINU.md). Les distances, les vibrations et le mouvement restent simulés. Pour rejouer les défauts et la coupure caméra du banc de 18 secondes sur un flux réel, utiliser `simuler.py --source URL` sans `--continu`.
 
 Le mode caméra réelle demande `vision/models/yolov8n.onnx`. Sur un autre PC, [préparer les poids](../vision/PROTOCOLE.md#installation-et-fichiers) ou utiliser `--modele-vision` avec un export YOLOv8n COCO compatible. Avec `--source 0`, le banc utilise la webcam du PC.
 

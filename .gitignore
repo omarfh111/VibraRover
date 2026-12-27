@@ -8,3 +8,7 @@ __pycache__/
 /vision/training.log
 /.validation/
 /temps_reel/logs/
+/.camera-env/
+/.venv/
+/.env
+*.log

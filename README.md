@@ -13,6 +13,10 @@ Pour lancer les simulations, cloner le dépôt ou extraire toute l'archive de la
 
 ## Validation du module de vision
 
+Le [mode téléphone continu](temps_reel/CONTINU.md) compare les deux voies
+visibles et simule les deux roues. Le banc de 18 secondes reste accessible
+via `Demarrer_Simulation.cmd`.
+
 | Ressource | Contenu |
 | --- | --- |
 | [Notebook de validation](vision/Validation_VibraRover.ipynb) | Démonstration annotée, courbes d'entraînement, comparaison quantitative et vérifications |

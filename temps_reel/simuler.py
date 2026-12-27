@@ -227,15 +227,24 @@ def write_log(path, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sans-fenetre", action="store_true", help="Rejoue le banc sans attente murale")
+    parser.add_argument("--continu", action="store_true", help="Pilotage simulé continu sur flux réel")
+    parser.add_argument("--attente", action="store_true", help="Aperçu seul jusqu'à la touche Espace")
     parser.add_argument("--csv", type=Path, default=Path(__file__).parent / "logs" / "banc.csv")
     parser.add_argument("--source", default=os.environ.get("VIBRAROVER_FUSION_SOURCE"),
                         help="URL du téléphone, index de webcam ou vidéo locale")
     parser.add_argument("--modele-vision", type=Path, default=ROOT / "vision/models/yolov8n.onnx")
     args = parser.parse_args()
+    if args.attente and not args.continu:
+        parser.error("--attente nécessite --continu.")
+    if args.continu and not args.source:
+        parser.error("--continu nécessite une caméra ou un flux.")
     if args.source and args.sans_fenetre:
         parser.error("--source utilise le temps réel et demande la fenêtre interactive.")
     if args.source and not args.modele_vision.is_file():
         parser.error(f"Poids YOLOv8n COCO introuvables : {args.modele_vision}. Voir vision/PROTOCOLE.md.")
+    if args.continu:
+        from live import run_live
+        return run_live(args)
     cv2.setNumThreads(1)
     try:
         feed = CameraFeed(args.source) if args.source else None

@@ -1,5 +1,29 @@
 # Essai continu sur téléphone
 
+Depuis la racine, créer un environnement Python 3.10 à 3.13 avec
+`python -m venv .camera-env` puis lancer sous Windows
+`.camera-env\Scripts\python -m pip install -r temps_reel/requirements.txt`.
+Placer [le modèle COCO](../vision/PROTOCOLE.md#installation-et-fichiers)
+dans `vision/models/yolov8n.onnx`. Utiliser le lanceur téléphone, ou définir
+`VIBRAROVER_FUSION_SOURCE` dans l'environnement du processus et exécuter
+`python temps_reel/simuler.py --continu --attente --csv temps_reel/logs/telephone.csv`
+avec cet interpréteur. Éviter toute URL contenant des identifiants.
+
+Le mode attente montre uniquement l'aperçu. **Espace** suspend ou reprend
+l'analyse. **E** arrête les deux roues et **R** réarme après cet arrêt.
+**C** confirme visuellement que le passage est libre après perte du trou.
+**P** enregistre une capture locale sur demande, **Q** ou **Échap** quitte.
+Le CSV et le dernier état JSON n'enregistrent aucune URL. Le CSV tourne
+après 10 000 lignes et conserve une seule rotation. Les captures contiennent
+l'image réelle. Conserver les sorties dans `temps_reel/logs/`, ignoré par Git.
+
+Le terrain lisse est rejoué avec les échantillons de test à 100 Hz.
+Les distances nominales simulées sont de 650 mm à l'avant et 75 mm au sol.
+La distance affichée intègre la moyenne des deux PWM. La latence affichée
+commence au décodage sur le PC, sans le transport ou le tampon du téléphone.
+
+## Flux
+
 La capture conserve uniquement la dernière image décodée et son heure monotone.
 Le lecteur libère la caméra après une erreur, invalide immédiatement l'image
 et réessaie après 250 ms, puis double le délai jusqu'à 4 s. Une nouvelle
