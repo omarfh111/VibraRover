@@ -1,0 +1,145 @@
+"""Conservative image-space steering for simulated motors only."""
+from dataclasses import dataclass
+import cv2
+
+STOP, LEFT, RIGHT, FORWARD = "STOP", "GAUCHE", "DROITE", "AVANCE"
+CLEAR, BLOCKED, UNKNOWN = "LIBRE", "BLOQUE", "INCONNU"
+MAX_AGE = .5
+LANE = .30
+
+
+@dataclass(frozen=True)
+class Motion:
+    action: str = STOP
+    left: int = 0
+    right: int = 0
+    reason: str = "ATTENTE IMAGE"
+    lanes: tuple = (UNKNOWN, UNKNOWN)
+
+
+def visibility(frame):
+    """Do not route through black, clipped or heavily obscured ground."""
+    h, w = frame.shape[:2]
+    region = cv2.cvtColor(frame[int(.46*h):], cv2.COLOR_BGR2GRAY)
+    limits = (0, round(w*LANE), round(w*(1-LANE)), w)
+    result = []
+    for x1, x2 in zip(limits, limits[1:]):
+        band = region[:, x1:x2]
+        usable = cv2.countNonZero(cv2.inRange(band, 12, 245))
+        dark = cv2.countNonZero(cv2.inRange(band, 0, 35))
+        result.append(usable > .55*band.size and dark < .65*band.size)
+    return tuple(result)
+
+
+def clearance(items, shape, visible):
+    """Reserve the outer lane plus a margin that grows nearer the wheels."""
+    height, width = shape[:2]
+    gaps = [1., 1.]
+    lanes = [CLEAR if visible[i] else UNKNOWN for i in (0, 2)]
+    edge = False
+    danger = not visible[1]
+    for item in items:
+        x, y, w, h = item.bbox
+        bottom = (y+h)/height
+        left, right = x/width, (x+w)/width
+        margin = .035 + .065*max(0., (bottom-.5)*2)
+        if item.kind in ("hole", "rim", "unknown") and bottom >= .86:
+            edge = True
+            # A turn sweeps the inner front corner through the near centre.
+            if (left < .57 and right > .43) or h/height < .035:
+                danger = True
+        if item.kind == "unknown" and left < .6 and right > .4:
+            danger = True
+        for i, gap in enumerate((left, 1-right)):
+            gaps[i] = min(gaps[i], gap-margin)
+            if gaps[i] < LANE:
+                if item.kind != "unknown":
+                    lanes[i] = BLOCKED
+                elif lanes[i] != BLOCKED:
+                    lanes[i] = UNKNOWN
+    return tuple(lanes), gaps, edge, danger
+
+
+class Planner:
+    def __init__(self):
+        self.locked = False
+        self.last = None
+        self.reset()
+
+    def reset(self):
+        # A disconnect, pause or emergency never acknowledges a lost opening.
+        self.target = STOP
+        self.count = self.empty = 0
+        self.previous_turn = None
+        self.motion = Motion()
+
+    def confirm(self, now):
+        if (self.locked and self.empty >= 5 and self.last is not None
+                and 0 <= now-self.last <= MAX_AGE):
+            self.locked = False
+            self.reset()
+            return True
+        return False
+
+    def stop(self, reason):
+        self.reset()
+        self.motion = Motion(reason=reason)
+        return self.motion
+
+    def decide(self, base, stamp, now, items, shape, visible, emergency=False):
+        if emergency:
+            return self.stop("ARRET URGENCE")
+        if stamp is None or not 0 <= now-stamp <= MAX_AGE:
+            return self.stop("IMAGE PERIMEE")
+        lanes, gaps, edge, danger = clearance(items, shape, visible)
+        self.locked |= edge
+        if base.pwm <= 0:
+            return self.stop(base.reason)
+        if self.last is not None:
+            if stamp < self.last:
+                return self.stop("IMAGE HORS ORDRE")
+            if stamp == self.last:
+                return self.motion
+            if stamp-self.last > MAX_AGE:
+                self.reset()
+        self.last = stamp
+        self.empty = self.empty+1 if not items and all(visible) else 0
+        reason = None
+        if danger:
+            reason = "DANGER PROCHE" if edge else "CENTRE INCERTAIN"
+        elif CLEAR not in lanes:
+            reason = "PASSAGE BLOQUE" if UNKNOWN not in lanes else "PASSAGE INCERTAIN"
+        elif not items and self.locked:
+            reason = "VERIFIER LE BORD"
+        elif not items and UNKNOWN in lanes:
+            reason = "VISION INCOMPLETE"
+        if reason:
+            self.target, self.count = STOP, 0
+            self.motion = Motion(reason=reason, lanes=lanes)
+            return self.motion
+
+        if not items:
+            target = FORWARD
+        elif lanes[0] != CLEAR:
+            target = RIGHT
+        elif lanes[1] != CLEAR:
+            target = LEFT
+        elif self.previous_turn and abs(gaps[0]-gaps[1]) < .10:
+            target = self.previous_turn
+        else:
+            target = LEFT if gaps[0] > gaps[1] else RIGHT
+
+        self.count = self.count+1 if target == self.target else 1
+        self.target = target
+        needed = 5 if target == FORWARD else 3
+        if self.count < needed:
+            self.motion = Motion(reason=f"CONFIRMATION {self.count}/{needed}", lanes=lanes)
+        elif target == FORWARD:
+            self.previous_turn = None
+            self.motion = Motion(target, base.pwm, base.pwm, base.reason, lanes)
+        else:
+            self.previous_turn = target
+            speed = min(base.pwm, 85)
+            left, right = (0, speed) if target == LEFT else (speed, 0)
+            self.motion = Motion(target, left, right, "CONTOURNEMENT", lanes)
+        return self.motion

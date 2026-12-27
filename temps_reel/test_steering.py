@@ -1,0 +1,88 @@
+import unittest
+from types import SimpleNamespace
+import numpy as np
+from decision import Decision, Supervisor
+from modeles_uno import UnoModels
+from steering import Planner, LEFT, RIGHT, FORWARD, STOP, UNKNOWN, visibility
+
+
+def item(x, w=100, bottom=270, kind="hole", height=80):
+    return SimpleNamespace(bbox=(x, bottom-height, w, height), kind=kind)
+
+
+class SteeringTests(unittest.TestCase):
+    def setUp(self):
+        self.p = Planner()
+        self.t = 0.
+        self.go = Decision(155, "AVANCE", "test")
+
+    def drive(self, *items, count=1, base=None, visible=(True, True, True), emergency=False):
+        for _ in range(count):
+            self.t += .1
+            m = self.p.decide(base or self.go, self.t, self.t, items, (360, 640), visible, emergency)
+        if m.action == STOP:
+            self.assertEqual((m.left, m.right), (0, 0))
+        return m
+
+    def test_reversal_requires_new_evidence(self):
+        self.assertEqual(self.drive(item(50), count=3).action, RIGHT)
+        self.assertEqual(self.drive(item(460)).action, STOP)
+        for _ in range(5):
+            self.assertEqual(self.drive(item(60)).action, STOP)
+            self.assertEqual(self.drive(item(510)).action, STOP)
+        self.assertEqual(self.drive(item(500), count=3).action, LEFT)
+        self.assertEqual(self.drive(count=4).action, STOP)
+        self.assertEqual(self.drive().action, FORWARD)
+
+    def test_blocked_unknown_and_swept_width(self):
+        self.assertEqual(self.drive(item(10),item(520),count=6).action, STOP)
+        self.assertEqual(self.drive(item(70),visible=(True,True,False),count=5).action, STOP)
+        self.assertEqual(self.drive(visible=(False,True,False),count=5).action, STOP)
+        self.assertEqual(self.drive(item(500,kind="unknown"),item(20),count=5).action, STOP)
+        self.assertEqual(self.drive(item(150,250,350,"obstacle"),count=5).action, STOP)
+        self.assertEqual(self.drive(item(250,120,340),count=5).action, STOP)
+        self.assertEqual(self.drive(item(20,120,360,height=6),count=5).action, STOP)
+
+    def test_edge_survives_loss_reset_and_duplicate_images(self):
+        self.assertEqual(self.drive(item(465,120,360),count=4).action, LEFT)
+        self.p.reset()
+        self.assertTrue(self.p.locked)
+        self.assertEqual(self.drive(count=4).action, STOP)
+        self.t -= .1
+        self.assertEqual(self.drive().action, STOP)
+        self.assertFalse(self.p.confirm(self.t))
+        self.assertEqual(self.drive(count=10).action, STOP)
+        self.assertFalse(self.p.confirm(self.t+1))
+        self.assertTrue(self.p.confirm(self.t))
+        self.assertEqual(self.drive(count=5).action, FORWARD)
+
+    def test_emergency_beats_even_cached_motion(self):
+        for x in (30, 480):
+            for front, ground, imu in [(190,75,True),(None,75,True),(650,None,True),
+                                       (650,150,True),(650,75,False),(650,115,True)]:
+                s = Supervisor(UnoModels())
+                for _ in range(5):
+                    s.sample_ranges(650,75)
+                s.sample_ranges(front,ground)
+                veto = s.decide("LISSE",imu,set(),0)
+                self.assertEqual(veto.pwm,0)
+                self.assertNotEqual(self.drive(item(x), count=3).action, STOP)
+                self.t -= .1
+                self.assertEqual(self.drive(item(x),base=veto).reason,veto.reason)
+                self.assertEqual(self.p.motion.action, STOP)
+        self.assertEqual(self.drive(item(520),count=3).action,LEFT)
+        self.assertEqual(self.drive(item(520),emergency=True).action,STOP)
+        self.assertEqual(self.drive(item(520)).action,STOP)
+
+    def test_old_frames_and_blind_side(self):
+        self.drive(item(20),count=3)
+        self.assertEqual(self.p.decide(self.go,self.t,self.t+.51,[],(360,640),(True,)*3).action,STOP)
+        frame = np.full((360,640,3),160,np.uint8)
+        frame[:,:190] = 0
+        result = self.drive(item(490),count=4,visible=visibility(frame))
+        self.assertEqual(result.action,STOP)
+        self.assertEqual(result.lanes[0],UNKNOWN)
+
+    def test_nearly_equal_gaps_keep_turn(self):
+        self.assertEqual(self.drive(item(277,60),count=3).action,RIGHT)
+        self.assertEqual(self.drive(item(310,60)).action,RIGHT)
