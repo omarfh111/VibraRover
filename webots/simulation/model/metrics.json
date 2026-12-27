@@ -1,0 +1,17 @@
+{
+  "data_origin": "synthetic",
+  "model": "baseline_logistique",
+  "model_bytes": 1136,
+  "validation_macro_f1": {
+    "baseline_logistique": 1.0,
+    "mlp_16": 1.0
+  },
+  "test_macro_f1_float": 1.0,
+  "test_macro_f1_int8": 1.0,
+  "test_agreement": 1.0,
+  "windows": {
+    "train": 760,
+    "validation": 260,
+    "test": 260
+  }
+}
