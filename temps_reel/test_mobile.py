@@ -68,6 +68,30 @@ class MobileTests(unittest.TestCase):
         self.assertEqual(self.detector.detect_mobile(frame), [obj])
         self.assertEqual(resize_image(np.zeros((960, 480, 3), np.uint8)).shape, (480, 240, 3))
 
+    def test_large_vertical_foreground_without_yolo(self):
+        for x, color in [(0, (40, 187, 60)), (290, (190, 95, 44))]:
+            frame = np.full((360, 640, 3), 145, np.uint8)
+            frame[:, x:x+315] = color
+            items = self.detector.detect_mobile(frame)
+            self.assertEqual([i.kind for i in items], ["obstacle"])
+            self.assertEqual(items[0].bbox, (x, 0, 315, 360))
+        frame[:] = 145
+        frame[160:] = color
+        self.assertEqual(self.detector.detect_mobile(frame), [])
+
+    def test_low_score_needs_ground_contact_and_area_regardless_of_class(self):
+        frame = np.full((360, 640, 3), 145, np.uint8)
+        self.detector.model = object()
+        box = (55, 70, 160, 240)
+        for name in ("chaise", "velo"):
+            self.detector._recognize_objects = lambda frame: [
+                Detection("obstacle", box, name, .31),
+                Detection("obstacle", box, name, .29),
+                Detection("obstacle", (0, 15, 240, 100), name, .42),
+                Detection("obstacle", (120, 310, 20, 22), name, .45)]
+            self.assertEqual(self.detector.detect_mobile(frame),
+                             [Detection("obstacle", box, "Obstacle possible", .31)])
+
     def test_tall_dark_corner_is_not_a_hole(self):
         frame = np.full((360, 640, 3), 160, np.uint8)
         cv2.ellipse(frame, (630, 360), (240, 240), 0, 0, 360, (40, 40, 40), -1)

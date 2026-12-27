@@ -118,8 +118,26 @@ def _scene_openings(frame, gray):
     return items
 
 
+def _large_foreground(frame):
+    """Find tall, solid coloured objects even if both vertical ends are clipped."""
+    height, width = frame.shape[:2]
+    b, g, r = cv2.split(frame)
+    chroma = cv2.subtract(cv2.max(cv2.max(b, g), r), cv2.min(cv2.min(b, g), r))
+    level, _ = cv2.threshold(chroma, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    mask = cv2.inRange(chroma, max(60, int(level)+1), 255)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, _kernel(5))
+    for contour in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
+        x, y, w, h = box = cv2.boundingRect(contour)
+        if (h < .50*height or y+h < .65*height or w < .10*width or w > .93*width
+                or h < .65*w or cv2.contourArea(contour) < .68*w*h):
+            continue
+        yield Detection("obstacle", box, "Obstacle vertical")
+
+
 class MobileDetector(Detector):
     """Live pipeline. The legacy replay and training benchmarks stay independent."""
+
+    object_threshold = .30
 
     def detect_mobile(self, frame):
         gray = cv2.medianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 3)
@@ -128,8 +146,18 @@ class MobileDetector(Detector):
         if self.model is not None:
             for obj in self._recognize_objects(frame):
                 x, y, w, h = obj.bbox
-                if obj.score >= .50 and y+h >= height*.48 and w*h >= .002*width*height:
-                    items.append(obj)
+                if obj.score < self.object_threshold or y+h < height*.48 or w*h < .002*width*height:
+                    continue
+                if obj.score < .50:
+                    # Weak COCO evidence must occupy a meaningful part of the path.
+                    if y+h < .60*height or w*h < .015*width*height or min(w,h) < .06*min(width,height):
+                        continue
+                    obj = Detection("obstacle", obj.bbox, "Obstacle possible", obj.score)
+                items.append(obj)
+        for obj in _large_foreground(frame):
+            if not any(d.kind == "obstacle" and _overlap_fraction(obj.bbox, d.bbox) > .70
+                       and d.bbox[2]*d.bbox[3] >= .8*obj.bbox[2]*obj.bbox[3] for d in items):
+                items.append(obj)
         # A compact, saturated foreground can be outside the COCO vocabulary.
         for obj in self._find_colored_obstacles(frame):
             x, y, w, h = obj.bbox

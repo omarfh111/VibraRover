@@ -47,6 +47,14 @@ inégalement éclairé. Il conserve les mêmes tests de forme et de contraste.
 Une bande mince et rectiligne en bas de l'image est signalée comme limite
 incertaine. Elle peut arrêter la commande sans être étiquetée comme trou.
 
+En continu, YOLOv8n propose des obstacles indépendamment du nom de classe.
+Entre 30 et 50 % de confiance, il faut une boîte assez grande et basse
+dans l'image. Un tel candidat interrompt immédiatement la marche avant.
+Un changement de position sans recouvrement suffisant (IoU inférieure à
+0,40) relance la confirmation du virage sur trois images. Une région
+verticale, compacte et colorée peut aussi signaler un grand obstacle
+qui déborde en haut et en bas, même sans reconnaissance par YOLO.
+
 Une ombre, un bord du décor ou un objet sombre peuvent encore tromper la
 caméra. Une petite ouverture, une fente ou un trou peu contrasté peuvent
 passer inaperçus. Aucun de ces tests ne mesure la profondeur.

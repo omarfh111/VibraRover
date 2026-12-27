@@ -92,3 +92,16 @@ class SteeringTests(unittest.TestCase):
     def test_nearly_equal_gaps_keep_turn(self):
         self.assertEqual(self.drive(item(277,60),count=3).action,RIGHT)
         self.assertEqual(self.drive(item(310,60)).action,RIGHT)
+
+    def test_weak_boxes_must_match_across_distinct_frames(self):
+        def weak(x):
+            obj = item(x, 65, kind="obstacle")
+            obj.score = .32
+            return obj
+        for x in [10, 180]*4:
+            self.assertEqual(self.drive(weak(x)).action, STOP)
+        self.assertEqual(self.drive(weak(184)).action, STOP)
+        self.assertEqual(self.drive(weak(186)).action, RIGHT)
+        self.assertEqual(self.drive(weak(10)).action, STOP)
+        self.assertEqual(self.drive(weak(500), count=3).action, LEFT)
+        self.assertEqual(self.drive(weak(500), emergency=True).action, STOP)

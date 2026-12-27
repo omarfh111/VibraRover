@@ -63,6 +63,14 @@ def clearance(items, shape, visible):
     return tuple(lanes), gaps, edge, danger
 
 
+def _same_position(a, b):
+    """Match an obstacle across frames without relying on a COCO class."""
+    x, y, w, h = a
+    u, v, s, t = b
+    overlap = max(0, min(x+w, u+s)-max(x, u)) * max(0, min(y+h, v+t)-max(y, v))
+    return overlap >= .4*(w*h + s*t - overlap)
+
+
 class Planner:
     def __init__(self):
         self.locked = False
@@ -74,6 +82,7 @@ class Planner:
         self.target = STOP
         self.count = self.empty = 0
         self.previous_turn = None
+        self.obstacles = ()
         self.motion = Motion()
 
     def confirm(self, now):
@@ -106,6 +115,14 @@ class Planner:
             if stamp-self.last > MAX_AGE:
                 self.reset()
         self.last = stamp
+        # A new weak box vetoes forward immediately. It cannot inherit a turn
+        # confirmed for another object, even if both would suggest the same side.
+        for item in items:
+            if (item.kind == "obstacle" and getattr(item, "score", None) is not None
+                    and item.score < .50
+                    and not any(_same_position(item.bbox, box) for box in self.obstacles)):
+                self.count = 0
+        self.obstacles = tuple(item.bbox for item in items if item.kind == "obstacle")
         self.empty = self.empty+1 if not items and all(visible) else 0
         reason = None
         if danger:

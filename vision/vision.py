@@ -34,6 +34,8 @@ COCO_LABELS = (
 
 
 class Detector:
+    object_threshold = .35
+
     def __init__(
         self,
         model_path: str | Path | None = None,
@@ -119,7 +121,7 @@ class Detector:
         class_ids = np.argmax(predictions[:, 4:], axis=1)
         scores = predictions[np.arange(len(predictions)), class_ids + 4]
         boxes, labels, confidences = [], [], []
-        for index in np.flatnonzero(scores >= 0.35):
+        for index in np.flatnonzero(scores >= self.object_threshold):
             cx, cy, box_width, box_height = predictions[index, :4]
             x1 = max(0, round((cx - box_width / 2 - left) / scale))
             y1 = max(0, round((cy - box_height / 2 - top) / scale))
@@ -132,7 +134,7 @@ class Detector:
             confidences.append(float(scores[index]))
         if not boxes:
             return []
-        keep = cv2.dnn.NMSBoxes(boxes, confidences, 0.35, 0.45)
+        keep = cv2.dnn.NMSBoxes(boxes, confidences, self.object_threshold, 0.45)
         return [
             Detection("obstacle", boxes[i], labels[i], confidences[i])
             for i in np.asarray(keep).ravel()
