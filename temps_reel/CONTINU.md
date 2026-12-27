@@ -67,5 +67,7 @@ Le centre des candidats doit se trouver dans la partie basse du champ.
 Le filtre vérifie aussi que la majeure partie du pourtour est plus claire
 que l'intérieur. Il distingue les petites cavités compactes des ombres
 allongées. Un contour coupé sur un côté reste incertain dans cette voie.
+Une vue basse presque uniforme reste inconnue même si l’exposition est
+correcte. Elle ne compte pas dans les cinq images de réarmement.
 Une incertitude proche du centre arrête la commande. La couleur, les
 contrastes et les distances en pixels ne prouvent pas qu'une voie est sûre.

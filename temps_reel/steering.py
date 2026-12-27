@@ -21,6 +21,9 @@ def visibility(frame):
     """Do not route through black, clipped or heavily obscured ground."""
     h, w = frame.shape[:2]
     region = cv2.cvtColor(frame[int(.46*h):], cv2.COLOR_BGR2GRAY)
+    if min(region.shape) < 8 or cv2.meanStdDev(region)[1][0, 0] < 3:
+        # A capped lens can be mid-grey after auto-exposure.
+        return False, False, False
     limits = (0, round(w*LANE), round(w*(1-LANE)), w)
     result = []
     for x1, x2 in zip(limits, limits[1:]):

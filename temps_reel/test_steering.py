@@ -83,6 +83,12 @@ class SteeringTests(unittest.TestCase):
         self.assertEqual(result.action,STOP)
         self.assertEqual(result.lanes[0],UNKNOWN)
 
+    def test_uniform_exposure_is_not_clearance(self):
+        for level in (0, 75, 130, 255):
+            frame = np.full((360,640,3),level,np.uint8)
+            self.assertEqual(self.drive(count=8,visible=visibility(frame)).action,STOP)
+            self.assertEqual(self.p.empty,0)
+
     def test_nearly_equal_gaps_keep_turn(self):
         self.assertEqual(self.drive(item(277,60),count=3).action,RIGHT)
         self.assertEqual(self.drive(item(310,60)).action,RIGHT)
