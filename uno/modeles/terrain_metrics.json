@@ -1,0 +1,302 @@
+{
+  "origin": "synthetique",
+  "sklearn_version": "1.8.0",
+  "seed": 42,
+  "min_samples_leaf": 4,
+  "classes": [
+    "LISSE",
+    "RUGUEUX",
+    "SOUPLE",
+    "AUTRE"
+  ],
+  "features": [
+    "amp_x",
+    "var_x",
+    "amp_y",
+    "var_y",
+    "amp_z",
+    "var_z",
+    "pwm"
+  ],
+  "sample_rate_hz": 100,
+  "window_samples": 50,
+  "stride_samples": 25,
+  "pass_counts": {
+    "train": 64,
+    "val": 24,
+    "test": 32
+  },
+  "windows_per_split": {
+    "train": 384,
+    "val": 144,
+    "test": 192
+  },
+  "model_candidates": {
+    "d2": {
+      "max_depth_configured": 2,
+      "depth": 2,
+      "thresholds": 3,
+      "tree_bytes": 13,
+      "scale_bytes": 14,
+      "total_model_bytes": 27,
+      "mac": 0,
+      "validation_pass": {
+        "macro_f1": 1.0,
+        "rappel_rugueux": 1.0,
+        "confusion": [
+          [
+            6,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            6,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            6,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            6
+          ]
+        ]
+      },
+      "validation_window": {
+        "macro_f1": 1.0,
+        "rappel_rugueux": 1.0,
+        "confusion": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            36,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            36
+          ]
+        ]
+      }
+    },
+    "d4": {
+      "max_depth_configured": 4,
+      "depth": 2,
+      "thresholds": 3,
+      "tree_bytes": 13,
+      "scale_bytes": 14,
+      "total_model_bytes": 27,
+      "mac": 0,
+      "validation_pass": {
+        "macro_f1": 1.0,
+        "rappel_rugueux": 1.0,
+        "confusion": [
+          [
+            6,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            6,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            6,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            6
+          ]
+        ]
+      },
+      "validation_window": {
+        "macro_f1": 1.0,
+        "rappel_rugueux": 1.0,
+        "confusion": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            36,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            36
+          ]
+        ]
+      }
+    }
+  },
+  "selected_depth": 2,
+  "deployed_model_bytes": 27,
+  "test_pass": {
+    "float": {
+      "macro_f1": 1.0,
+      "rappel_rugueux": 1.0,
+      "confusion": [
+        [
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          8
+        ]
+      ]
+    },
+    "int8": {
+      "macro_f1": 1.0,
+      "rappel_rugueux": 1.0,
+      "confusion": [
+        [
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          8,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          8
+        ]
+      ]
+    }
+  },
+  "test_window": {
+    "float": {
+      "macro_f1": 0.9844735145407038,
+      "rappel_rugueux": 0.9791666666666666,
+      "confusion": [
+        [
+          46,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          47,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          48,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          48
+        ]
+      ]
+    },
+    "int8": {
+      "macro_f1": 0.9947911014650027,
+      "rappel_rugueux": 0.9791666666666666,
+      "confusion": [
+        [
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          47,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          48,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          48
+        ]
+      ]
+    }
+  },
+  "drop_macro_f1_float_to_int8": 0.0,
+  "note": "Essai de pipeline sur données synthétiques; aucune performance terrain mesurée."
+}
