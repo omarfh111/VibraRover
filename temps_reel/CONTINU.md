@@ -113,7 +113,15 @@ les détections brutes de l'image courante.
 Le centre des candidats doit se trouver dans la partie basse du champ.
 Le filtre vérifie aussi que la majeure partie du pourtour est plus claire
 que l'intérieur. Il distingue les petites cavités compactes des ombres
-allongées. Un contour coupé sur un côté reste incertain dans cette voie.
+allongées. Un contour coupé sur un côté peut être classé « Rebord latéral »
+si sa surface atteint 1,2 % de l'image, si son bas reste hors des 14 %
+inférieurs et si son contour simplifié conserve au moins cinq sommets.
+Ce critère de forme ne prouve pas la présence d'un trou. Le côté occupé
+est bloqué. Le virage opposé exige trois images cohérentes, un centre
+visible et une largeur suffisante sur la voie libre. La règle est symétrique.
+Un trou et un rebord latéral qui se recouvrent suffisamment (IoU de 0,40
+ou plus) peuvent représenter le même danger pendant le virage.
+Un fragment trop petit ou un bord rectiligne reste incertain.
 Une vue basse presque uniforme reste inconnue même si l’exposition est
 correcte. Elle ne compte pas dans les cinq images de réarmement.
 Une incertitude proche du centre arrête la commande. La couleur, les

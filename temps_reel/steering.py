@@ -108,6 +108,10 @@ def _same_position(a, b, threshold=.4):
 
 
 def _matches(current, previous):
+    # An opening can enter or leave the field of view during the turn.
+    # Require strong overlap across a change between a rim and a full hole.
+    if {current.kind, previous.kind} == {"rim", "hole"}:
+        return _same_position(current.bbox, previous.bbox)
     if current.kind != previous.kind:
         return False
     # Cropped openings change shape faster than a rigid object.

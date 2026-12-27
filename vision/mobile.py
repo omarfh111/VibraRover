@@ -58,6 +58,17 @@ def _straight_strip(contour, box):
     return ends - top[w//2-n:w//2+n].mean() < max(1.5, .22*h)
 
 
+def _visible_side_rim(contour, size, shape, box):
+    """A sizeable curved boundary can mark the occupied side of the path."""
+    height, width = shape
+    _, y, _, h = box
+    if y+h >= .86*height or size < .012*width*height:
+        return False
+    # Ignore tiny deviations along straight screen edges and angular shadows.
+    perimeter = cv2.arcLength(contour, True)
+    return len(cv2.approxPolyDP(contour, .015*perimeter, True)) >= 5
+
+
 def openings(gray, levels=range(32, 177, 16), *, adaptive=False):
     """Require compact, locally dark contours. Clipping relaxes shape, not contrast."""
     height, width = gray.shape
@@ -102,6 +113,8 @@ def openings(gray, levels=range(32, 177, 16), *, adaptive=False):
                 continue
             if bottom and h < .035*height and w > 8*h and _straight_strip(c, box):
                 item = Detection("unknown", box, "Limite basse incertaine")
+            elif side and _visible_side_rim(c, size, gray.shape, box):
+                item = Detection("rim", box, "Rebord lateral")
             elif side:
                 item = Detection("unknown", box, "Bord lateral incertain")
             else:

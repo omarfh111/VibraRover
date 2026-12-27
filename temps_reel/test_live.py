@@ -77,6 +77,38 @@ class IntegrationTests(unittest.TestCase):
             for seq in range(22, 40):
                 self.assertEqual(self.move(seq).action, STOP)
 
+    def test_turn_away_from_side_rim_only_with_confirmed_clearance(self):
+        for mirror, expected in ((False, RIGHT), (True, LEFT)):
+            for x in (108, 145):
+                with self.subTest(mirror=mirror, x=x):
+                    scene = np.full_like(self.image, 172)
+                    cv2.ellipse(scene, (x, 210), (160, 64), 0, 0, 360, (36,)*3, -1)
+                    self.image = cv2.flip(scene, 1) if mirror else scene
+                    self.assertEqual([d.kind for d in self.detector.detect_mobile(self.image)], ["rim"])
+                    self.c = Controller()
+                    for seq in range(1, 5):
+                        self.assertEqual(self.move(seq).action, STOP)
+                    self.assertEqual(self.move(5).action, expected)
+                    self.assertTrue(self.c.planner.locked)
+                    self.assertEqual(self.move(6, emergency=True).action, STOP)
+                    for seq in (7, 8):
+                        self.assertEqual(self.move(seq).action, STOP)
+                    self.assertEqual(self.move(9).action, expected)
+                    # A second opening closes the escape route immediately.
+                    cv2.circle(self.image, (95 if mirror else 545, 245), 52, (28,)*3, -1)
+                    for seq in range(10, 15):
+                        self.assertEqual(self.move(seq).action, STOP)
+
+    def test_side_rim_near_bottom_or_too_wide_never_allows_a_turn(self):
+        for center, axes in [((115, 268), (160, 65)), ((176, 200), (232, 89))]:
+            scene = np.full_like(self.image, 178)
+            cv2.ellipse(scene, center, axes, 0, 0, 360, (46,)*3, -1)
+            for mirror in (False, True):
+                self.c = Controller()
+                self.image = cv2.flip(scene, 1) if mirror else scene
+                for seq in range(1, 9):
+                    self.assertEqual(self.move(seq).action, STOP)
+
     def test_dark_margin_excludes_internal_colour_noise_only(self):
         scene = np.full_like(self.image, 160)
         scene[:, -80:] = 42

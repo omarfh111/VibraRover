@@ -189,6 +189,21 @@ class SteeringTests(unittest.TestCase):
     def test_single_uncertain_fragment_never_authorizes_a_turn(self):
         self.assertEqual(self.drive(item(510, kind="unknown"), count=8).action, STOP)
 
+    def test_clipping_preserves_track_but_never_overrides_lost_visibility(self):
+        for x, expected, blind in ((0, RIGHT, (True, True, False)), (360, LEFT, (False, True, True))):
+            self.p = Planner()
+            rim = item(x, 280, kind="rim")
+            hole = item(x+10, 260)
+            self.assertEqual(self.drive(hole).action, STOP)
+            self.assertEqual(self.drive(rim).action, STOP)
+            self.t -= .1  # repeated display of the same observation
+            self.assertEqual(self.drive(rim).action, STOP)
+            self.assertEqual(self.drive(hole).action, expected)
+            self.assertEqual(self.drive(rim).action, expected)
+            self.assertEqual(self.drive(rim, visible=blind).action, STOP)
+            self.assertEqual(self.drive(rim, visible=(True, False, True), count=4).action, STOP)
+            self.assertEqual(self.drive(count=16).action, STOP)
+
     def test_lost_central_opening_stays_unknown_until_confirmed(self):
         self.drive(item(165, 300), count=3)
         for _ in range(10):
