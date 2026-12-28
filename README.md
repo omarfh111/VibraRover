@@ -105,16 +105,38 @@ flowchart TD
 
 La [géométrie simulée](temps_reel/CONTINU.md#commande-simulée) suppose une largeur visible de 700 mm pour un rover de 205 mm de large. Plus le bas de la détection approche du bord inférieur de l’image, plus le planificateur élargit le passage requis, jusqu’à la diagonale du châssis (environ 284 mm). Si les deux côtés sont libres, il privilégie la plus grande marge et conserve le virage précédent lorsque les marges diffèrent de moins de 10 % du champ utile. La caméra ne mesure ni cette largeur ni la profondeur d’une ouverture.
 
-## Performances des modèles
+## Vérification et résultats
 
-La mémoire indiquée correspond à la taille du modèle stocké. Le pic de RAM reste à mesurer. Les scores portent sur des tests synthétiques propres à chaque tâche.
+Depuis la racine, exécuter les deux suites séparément. Les [tests Webots](webots/tests) de parité INT8 nécessitent un [interpréteur TFLite compatible](webots/simulation/controllers/vibrarover/int8_model.py). Sans cet interpréteur, le test des vecteurs de référence est ignoré.
 
-| Modèle | Mémoire | Latence CPU sur PC | F1 macro | Test |
+```sh
+python -m unittest discover -s temps_reel
+python -m unittest discover -s webots/tests
+```
+
+Le [test du parcours complet](temps_reel/test_banc.py) vérifie les décisions, leur origine et les arrêts. Les [tests de pilotage](temps_reel/test_steering.py) et les [tests d’intégration](temps_reel/test_live.py) couvrent les virages symétriques, les occultations, les pertes de flux et les arrêts prioritaires.
+
+### Détection sur images réelles
+
+Sur 200 images routières, le mode continu a retrouvé **1 trou sur 409 annotés** (rappel de 0,24 %). Ce résultat ne permet pas de valider la navigation physique. L’[évaluateur](temps_reel/evaluate.py) associe chaque boîte `hole` à une seule annotation avec un recouvrement (IoU) d’au moins 0,50. Les rebords incertains et les décisions de pilotage ne comptent pas comme détections de trous.
+
+| Lot | Trous retrouvés | Faux positifs | Trous manqués |
+| --- | ---: | ---: | ---: |
+| HRP4K | 0 | 12 | 119 |
+| Pothole Detection v2 | 1 | 31 | 289 |
+
+Le [protocole d’évaluation](temps_reel/CONTINU.md#évaluation-locale) précise la sélection des images, le format des annotations et la comparaison avec les versions antérieures.
+
+### Modèles et tests synthétiques
+
+Comparer les scores uniquement pour une même tâche et un même jeu de test. La taille correspond au modèle stocké. Le pic de RAM, qui dépend aussi du moteur d’inférence et des images en mémoire, reste à mesurer.
+
+| Modèle ou méthode | Taille | Latence CPU sur PC | F1 macro | Test |
 | --- | ---: | ---: | ---: | ---: |
 | [Uno · terrain INT8](uno/modeles/terrain_metrics.json) | 27 o | 4,85 µs | 0,995 | 192 fenêtres |
-| [Uno · obstacle](uno/modeles/obstacle_metrics.json) | 17 o | 1,56 µs | 0,993 | 900 cas |
-| [Uno · trou](uno/modeles/hole_metrics.json) | 25 o | 1,62 µs | 0,953 | 900 cas |
-| [Fusion vision et capteurs](temps_reel/fusion_vision.json) | 2 965 o (JSON) | 1,44 µs | 1,000 | 1 800 cas |
+| [Uno · obstacle INT8](uno/modeles/obstacle_metrics.json) | 17 o | 1,56 µs | 0,993 | 900 cas |
+| [Uno · trou INT8](uno/modeles/hole_metrics.json) | 25 o | 1,62 µs | 0,953 | 900 cas |
+| [Fusion PC](temps_reel/fusion_vision.json) | 2 965 o (JSON) | 1,44 µs | 1,000 | 1 800 cas |
 | [Webots · terrain INT8](webots/simulation/model/metrics.json) | 1 136 o (TFLite) | 16,89 µs | 1,000 | 260 fenêtres |
 | [Webots · danger](webots/training/hazard_tree_metrics.json) | 281 o (source Python) | 0,09 µs | 1,000 | 900 cas |
 | OpenCV seul | Sans poids | 1,0 ms | 0,929 | 50 images |
@@ -122,21 +144,13 @@ La mémoire indiquée correspond à la taille du modèle stocké. Le pic de RAM 
 | YOLOv8n affiné | Non mesurée | 19,6 ms | 0,992 | 50 images |
 | YOLOv8n COCO + OpenCV | 12,23 Mio (ONNX) | 147,7 ms | 0,923 | 50 images |
 
-Pour les six premiers modèles, la latence par prédiction est la médiane de 31 séries de 1 000 appels en Python 3.12 sur PC. Les [médianes de vision](vision/PROTOCOLE.md#comparaison) incluent le traitement par image, hors caméra et affichage.
+- **Arbres et TFLite.** Les six premières latences sont des mesures locales en Python 3.12, par prédiction, sur 31 séries de 1 000 appels (médiane). Le score de [fusion](temps_reel/entrainer_fusion.py) mesure la reproduction de règles synthétiques. Le F1 du modèle de danger Webots est calculé à partir de sa matrice de confusion.
+- **Vision.** Le [script de comparaison](vision/benchmark_vision.py) mesure la latence médiane par image, prétraitement et post-traitement compris. Les deux modèles PyTorch utilisent 320 pixels, l’export ONNX hybride 640 pixels. Le [modèle affiné](vision/resultats/metriques.json) retrouve les 70 cibles avec un faux positif. Le [protocole](vision/PROTOCOLE.md#comparaison) regroupe les classes COCO sous « obstacle ». Le score de 0,923 concerne le [détecteur hybride de référence](vision/vision.py). Le mode continu utilise les poids COCO avec un [traitement distinct](vision/mobile.py).
+- **Systèmes simulés.** L’[émulation AVR](uno/tests/resultats_avr_sim.json) rapporte 36 µs au 95ᵉ centile pour l’inférence terrain. Le [parcours Webots à six blocs](webots/validation/clearance_test.txt) enregistre deux détours et aucune collision. Les [essais physiques](uno/protocol/PROCEDURE.md) et la validation vidéo sur piste réelle restent à réaliser.
 
-**Limite en conditions réelles** — Sur [200 images routières](temps_reel/CONTINU.md#évaluation-locale), le mode continu a retrouvé **1 trou sur 409**.
+## Attributions
 
-## Validation du module de vision
-
-Le [mode téléphone continu](temps_reel/CONTINU.md) compare les deux voies
-visibles et simule les deux roues. Le banc de 18 secondes reste accessible
-via `Demarrer_Simulation.cmd`.
-
-| Ressource | Contenu |
-| --- | --- |
-| [Notebook de validation](vision/Validation_VibraRover.ipynb) | Démonstration annotée, courbes d'entraînement, comparaison quantitative et vérifications |
-| [Guide de vision](vision/README.md) | Installation Anaconda, simulation et essais avec webcam et téléphone |
-| [Protocole expérimental](vision/PROTOCOLE.md) | Données, affinage, calcul des métriques et essai sur piste réelle |
-| [Résultats mesurés](vision/resultats/metriques.json) | Précision, rappel, F1, faux positifs, faux négatifs et latence par modèle |
-
-YOLOv8n affiné retrouve les 70 cibles synthétiques avec une fausse détection. La validation sur des vidéos de piste réelle reste à réaliser.
+- **VibraRover** — Équipe Damacia. [Historique des contributions](https://github.com/omarfh111/VibraRover/commits/feat/vibrarover-temps-reel/). Code du projet sous [licence MIT](LICENSE), © 2026 Omar Fkih Hassen.
+- **Vision** — YOLOv8n et poids COCO d’[Ultralytics](https://docs.ultralytics.com/models/yolov8/), traitement d’image et inférence ONNX avec [OpenCV](https://opencv.org/). Les poids sont distribués séparément selon les conditions de leur fournisseur.
+- **Apprentissage et simulation** — [NumPy](https://numpy.org/), [scikit-learn](https://scikit-learn.org/), [TensorFlow Lite](https://www.tensorflow.org/lite), [Arduino](https://www.arduino.cc/), [Wokwi](https://wokwi.com/), [AVR8js](https://github.com/wokwi/avr8js) et [Webots de Cyberbotics](https://cyberbotics.com/).
+- **Images d’évaluation** — [HRP4K, Chen et al.](https://doi.org/10.5281/zenodo.21941931), [conversion YOLO par ashmeera](https://huggingface.co/datasets/ashmeera/hrp4k-yolo) et [Pothole Detection v2, Gurgen Hovsepyan](https://huggingface.co/datasets/manot/pothole-segmentation2).
