@@ -51,6 +51,60 @@ Le [mode continu](temps_reel/CONTINU.md) produit un journal CSV et un instantan�
 | [Webots](webots/README.md) | Navigation 3D et retour sur la piste avec un classifieur de terrain TFLite distinct | [Lanceur Windows](webots/Demarrer_Webots.cmd) · [Entraînement](webots/training/VibraRover_entrainement_Kaggle.ipynb) |
 | [Vision sur PC](vision/README.md) | Détection sur images et vidéo, comparaison des détecteurs | [Application](vision/vibra_rover.py) · [Notebook](vision/Validation_VibraRover.ipynb) |
 
+## Architecture du mode continu
+
+Le [contrôleur PC](temps_reel/live.py) combine cinq modèles. Il exécute les trois arbres INT8 à partir des [en-têtes Uno](uno/arduino/VibraRoverUno), traite la caméra avec YOLOv8n et OpenCV, puis utilise un [arbre de fusion](temps_reel/fusion_vision.json) pour choisir l’allure. Des règles géométriques déterminent la direction.
+
+```mermaid
+flowchart TD
+    D["Distances simulées"] --> O["Arbre obstacle"]
+    D --> H["Arbre trou"]
+    CAM["Caméra"] --> V["YOLOv8n et OpenCV"]
+    IMU["Vibrations rejouées"] --> T["Arbre terrain"]
+    D --> S["Supervision et fusion"]
+    O --> S
+    H --> S
+    T --> S
+    V -->|Détections| S
+    V -->|Espace visible| P["Choix de direction"]
+    S -->|Allure autorisée| P
+    P --> M["Roues simulées"]
+    classDef decision fill:#d9f2ee,stroke:#16746d,color:#113d3b
+    class S,P decision
+```
+
+- **Capteurs simulés.** Le contrôleur rejoue un sol lisse à 100 Hz. Les distances par défaut sont de 650 mm devant le rover et 75 mm vers le sol. L’[arbre terrain](temps_reel/modeles_uno.py) traite 50 échantillons, puis actualise sa prédiction tous les 25 échantillons en mouvement.
+- **Vision.** [YOLOv8n](vision/vision.py) repère les objets. [OpenCV](vision/mobile.py) recherche les ouvertures et leurs rebords par contraste et par forme. Le nom de la classe COCO ne détermine pas le sens du virage.
+- **Fusion.** Les [sept entrées](temps_reel/fusion.py) sont les trois signaux visuels (obstacle, ouverture, rebord), les deux distances, le rapprochement et l’indication de terrain prudent. L’arbre trou peut imposer un arrêt avant la fusion.
+
+### Pourquoi le rover s’arrête ou tourne
+
+Le [superviseur](temps_reel/decision.py) fixe la commande de vitesse (PWM) à 155, 95 ou 0. Le [planificateur](temps_reel/steering.py) vérifie ensuite la visibilité et la largeur disponible pour tourner. En virage, une roue reste à zéro et l’autre est limitée à 85. Les deux roues restent à zéro pendant la confirmation.
+
+```mermaid
+flowchart TD
+    A{"Arrêt imposé ?"} -->|Oui| S1["STOP"]
+    A -->|Non| B{"Danger visible ?"}
+    B -->|Oui| C{"Virage confirmé ?"}
+    B -->|Non| D{"Avance autorisée ?"}
+    C -->|Oui| T["GAUCHE ou DROITE"]
+    C -->|Non| S2["STOP"]
+    D -->|Non| S2
+    D -->|Oui| F["AVANCE"]
+    classDef stop fill:#ffe6e3,stroke:#ac4238,color:#72211a
+    class S1,S2 stop
+```
+
+| Situation | Comportement |
+| --- | --- |
+| Urgence, perte d’un capteur, distance avant ≤ 200 mm ou distance au sol ≥ 135 mm | Arrêt immédiat. Après un obstacle frontal, il faut au moins 230 mm pour lever ce blocage. |
+| Image absente ou âgée de plus de 500 ms depuis le décodage | Arrêt. En cas de déconnexion, le [lecteur vidéo](vision/stream.py) réessaie automatiquement et écarte les résultats de l’ancienne connexion. |
+| Ouverture latérale et côté opposé suffisamment dégagé | Virage après trois images distinctes et cohérentes. Un centre incertain ou deux voies impraticables imposent l’arrêt. |
+| Danger central ou ouverture proche du bord inférieur | La marche avant reste verrouillée même si la détection disparaît. Après cinq images dégagées, **C** permet de lever le verrou. |
+| Reprise en ligne droite | Cinq images dégagées sont nécessaires. Après un danger latéral, le passage doit aussi rester libre pendant une seconde. |
+
+La [géométrie simulée](temps_reel/CONTINU.md#commande-simulée) suppose une largeur visible de 700 mm pour un rover de 205 mm de large. Plus le bas de la détection approche du bord inférieur de l’image, plus le planificateur élargit le passage requis, jusqu’à la diagonale du châssis (environ 284 mm). Si les deux côtés sont libres, il privilégie la plus grande marge et conserve le virage précédent lorsque les marges diffèrent de moins de 10 % du champ utile. La caméra ne mesure ni cette largeur ni la profondeur d’une ouverture.
+
 ## Performances des modèles
 
 La mémoire indiquée correspond à la taille du modèle stocké. Le pic de RAM reste à mesurer. Les scores portent sur des tests synthétiques propres à chaque tâche.
