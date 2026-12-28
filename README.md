@@ -1,23 +1,55 @@
 # VibraRover
 
-Projet de robotique de l'équipe Damacia pour l'inspection de sols en intérieur. Le banc temps réel réunit les trois arbres Uno et la vision PC dans un modèle de fusion entraîné. Les règles locales conservent la priorité sur les arrêts.
+VibraRover est un prototype d’inspection des sols en intérieur développé par l’équipe **Damacia**. Il classe le revêtement à partir des vibrations, adapte l’allure et réagit aux obstacles et aux ouvertures dans le sol.
 
-| Module | Pour démarrer | Comportement |
-| --- | --- | --- |
-| [Banc temps réel](temps_reel/README.md) | [Simulation](Demarrer_Simulation.cmd) · [Caméra téléphone](Demarrer_Fusion_Telephone.cmd) | Combine caméra et capteurs simulés pour avancer, ralentir ou s'arrêter. |
-| [Arduino Uno et Wokwi](uno/README.md) | [Fichiers du montage](uno/wokwi) · [Notebook exécuté](uno/modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) | Trois arbres de décision pour le terrain, les obstacles et les trous. Le rover ralentit ou s'arrête. |
-| [Webots](webots/README.md) | [Lanceur 3D](webots/Demarrer_Webots.cmd) · [Notebook Kaggle](webots/training/VibraRover_entrainement_Kaggle.ipynb) | Simulation 3D avec contournement, retour sur la piste et arrêt si le passage est bloqué. |
-| [Vision sur PC](vision/README.md) | [Notebook de validation](vision/Validation_VibraRover.ipynb) | Détection visuelle sur images, webcam ou flux d'un téléphone. |
+**Sur le banc PC, seule la caméra peut être réelle.** Les distances, les vibrations et les deux moteurs sont simulés. Le tableau de bord affiche les commandes calculées sans les transmettre à un rover physique.
 
-Pour lancer les simulations, cloner le dépôt ou extraire toute l'archive de la branche. Le contrôleur Webots a besoin des fichiers voisins des mondes. Le montage Uno utilise ses propres modèles et fonctionne sans caméra. Les résultats sur données synthétiques restent à vérifier sur le rover physique.
+## Démarrage rapide
 
-## Reproduire le banc en une commande
+Cloner le dépôt ou extraire l’archive complète pour conserver les chemins relatifs entre modules. Avec Python 3.10 à 3.13, activer un environnement virtuel puis installer [NumPy et OpenCV](temps_reel/requirements.txt) depuis la racine du dépôt.
 
-Depuis la racine, avec Python 3.10 à 3.13 et les [dépendances du banc](temps_reel/requirements.txt), rejouer 18 s sans caméra ni matériel. Le CSV contient 1 800 mesures.
+```sh
+python -m pip install -r temps_reel/requirements.txt
+```
+
+### Reproduire le banc en une commande
 
 ```sh
 python temps_reel/simuler.py --sans-fenetre --csv temps_reel/logs/reproduction.csv
 ```
+
+Le [scénario de 18 secondes](temps_reel/simuler.py) génère ses propres images, sans caméra ni poids YOLO. Il enchaîne 13 étapes, dont le passage sur sol rugueux, l’approche d’un bloc, une rupture du niveau du sol et des pertes de signal.
+
+**Résultat attendu** — Le CSV contient 1 800 mesures espacées de 10 ms. La dernière ligne indique `t_ms=17990`, `decision=PARCOURS TERMINE` et `pwm=0`. Pour afficher le scénario, retirer `--sans-fenetre` ou lancer [Demarrer_Simulation.cmd](Demarrer_Simulation.cmd) sous Windows.
+
+### Tester l’évitement avec une caméra
+
+1. [Préparer les poids YOLOv8n COCO](vision/PROTOCOLE.md#installation-et-fichiers) depuis le dossier `vision/` et placer l’export ONNX statique de 640 × 640 pixels dans `vision/models/yolov8n.onnx`. Les poids sont exclus du dépôt.
+2. Sous Windows, lancer [Demarrer_Fusion_Telephone.cmd](Demarrer_Fusion_Telephone.cmd) et saisir l’URL directe du flux MJPEG ou RTSP. Pour la webcam du PC, utiliser la commande ci-dessous.
+3. Vérifier le cadrage. Avec `--attente`, appuyer sur **Espace** pour démarrer l’analyse.
+
+```sh
+python temps_reel/simuler.py --continu --source 0 --attente --csv temps_reel/logs/camera.csv
+```
+
+| Touche | Action en mode continu |
+| --- | --- |
+| **Espace** | Suspendre ou reprendre l’analyse |
+| **E** / **R** | Déclencher l’arrêt d’urgence / réarmer après cet arrêt |
+| **C** | Confirmer visuellement la voie libre après disparition d’un danger |
+| **P** | Enregistrer une capture du tableau de bord |
+| **Q** / **Échap** | Fermer la session |
+
+Le [mode continu](temps_reel/CONTINU.md) produit un journal CSV et un instantané JSON. Les captures contiennent l’image réelle. Le dossier `temps_reel/logs/` est ignoré par Git. La valeur `age_ms` commence au décodage sur le PC et exclut le transport depuis le téléphone.
+
+## Choisir un environnement
+
+| Environnement | Ce que l’on peut vérifier | Point d’entrée |
+| --- | --- | --- |
+| [Banc PC](temps_reel/README.md) | Scénario fixe en ligne droite ou évitement en mode continu | [Simulateur](temps_reel/simuler.py) |
+| [Arduino Uno et Wokwi](uno/README.md) | Trois arbres de décision, ralentissement et arrêt en ligne droite sans caméra | [Montage Wokwi](uno/wokwi) · [Entraînement](uno/modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) |
+| [Webots](webots/README.md) | Navigation 3D et retour sur la piste avec un classifieur de terrain TFLite distinct | [Lanceur Windows](webots/Demarrer_Webots.cmd) · [Entraînement](webots/training/VibraRover_entrainement_Kaggle.ipynb) |
+| [Vision sur PC](vision/README.md) | Détection sur images et vidéo, comparaison des détecteurs | [Application](vision/vibra_rover.py) · [Notebook](vision/Validation_VibraRover.ipynb) |
 
 ## Performances des modèles
 
