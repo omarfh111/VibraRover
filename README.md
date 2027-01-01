@@ -116,6 +116,12 @@ python -m unittest discover -s webots/tests
 
 Le [test du parcours complet](temps_reel/test_banc.py) vérifie les décisions, leur origine et les arrêts. Les [tests de pilotage](temps_reel/test_steering.py) et les [tests d’intégration](temps_reel/test_live.py) couvrent les virages symétriques, les occultations, les pertes de flux et les arrêts prioritaires.
 
+### Latence du flux vidéo du téléphone
+
+Sur 12 essais de 15 s en 1080p, le délai médian entre l’affichage de la mire et la fin de la détection passe de **1 789 ms** avec une lecture limitée à 10 Mbit/s à **289 ms** sans limite. Le plafond s’applique à la lecture sur le PC. La mire était lisible sur 33,7 % des images, ce qui limite la précision des estimations.
+
+[Protocole](vision/CALIBRAGE.md) · [Graphiques](vision/resultats/calibrage_20270101_163129/latency.png) · [Rapport PDF](vision/resultats/calibrage_20270101_163129/VibraRover-calibration.pdf) · [Mesures et scripts](vision/resultats/calibrage_20270101_163129/measurements.zip)
+
 ### Détection sur images réelles
 
 Sur 200 images routières, le mode continu a retrouvé **1 trou sur 409 annotés** (rappel de 0,24 %). Ce résultat ne permet pas de valider la navigation physique. L’[évaluateur](temps_reel/evaluate.py) associe chaque boîte `hole` à une seule annotation avec un recouvrement (IoU) d’au moins 0,50. Les rebords incertains et les décisions de pilotage ne comptent pas comme détections de trous.
