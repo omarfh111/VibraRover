@@ -2,15 +2,23 @@
 
 VibraRover est un prototype d’inspection des sols en intérieur développé par l’équipe **Damacia**. Il classe le revêtement à partir des vibrations, adapte l’allure et réagit aux obstacles et aux ouvertures dans le sol.
 
-**Sur le banc PC, seule la caméra peut être réelle.** Les distances, les vibrations et les deux moteurs sont simulés. Le tableau de bord affiche les commandes calculées sans les transmettre à un rover physique.
+**Sur le rover physique**, le téléphone filme la voie avec IP Webcam. Le PC analyse les images et combine les détections avec les mesures de l’Arduino Uno. L’ESP32 assure la liaison Wi-Fi entre le PC et le rover. Le [banc PC](temps_reel/README.md) permet de rejouer les scénarios avec des capteurs et des moteurs simulés.
 
 ## Démarrage rapide
 
-Cloner le dépôt ou extraire l’archive complète pour conserver les chemins relatifs entre modules. Avec Python 3.10 à 3.13, activer un environnement virtuel puis installer [NumPy et OpenCV](temps_reel/requirements.txt) depuis la racine du dépôt.
+Cloner le dépôt ou extraire l’archive complète pour conserver les chemins relatifs entre modules. Avec Python 3.10 à 3.13, activer un environnement virtuel puis installer [NumPy, OpenCV et ONNX Runtime](temps_reel/requirements.txt) depuis la racine du dépôt.
 
 ```sh
 python -m pip install -r temps_reel/requirements.txt
 ```
+
+### Observer la voie depuis le téléphone
+
+1. [Préparer les poids YOLOv8n](vision/PROTOCOLE.md#installation-et-fichiers) dans `vision/models/yolov8n.onnx`. Couper les moteurs et suivre le [guide de montage](temps_reel/ROVER.md) pour installer **RoverDrive** sur l’Uno et **RoverBridge** sur l’ESP32.
+2. Connecter le téléphone, le PC et l’ESP32 au même réseau local. Démarrer IP Webcam et orienter la caméra vers le sol devant le rover.
+3. Sous Windows, ouvrir [Demarrer_Rover.cmd](Demarrer_Rover.cmd). Saisir l’URL du flux, l’IP de l’ESP32 et la clé privée. Appuyer sur **Entrée** pour observer les décisions avec les moteurs désarmés.
+
+Le PC exécute **YOLOv8n** et l’**arbre de fusion**. L’Uno exécute les arbres INT8 **terrain** et **obstacle**. Le cinquième modèle, l’**arbre trou**, exige un VL53L0X orienté vers le sol et `USE_GROUND=1`. Sans ce capteur, le tableau affiche `Sol N/D` et la fusion retient la décision la plus prudente parmi les branches possibles.
 
 ### Reproduire le banc en une commande
 
@@ -106,6 +114,14 @@ flowchart TD
 La [géométrie simulée](temps_reel/CONTINU.md#commande-simulée) suppose une largeur visible de 700 mm pour un rover de 205 mm de large. Plus le bas de la détection approche du bord inférieur de l’image, plus le planificateur élargit le passage requis, jusqu’à la diagonale du châssis (environ 284 mm). Si les deux côtés sont libres, il privilégie la plus grande marge et conserve le virage précédent lorsque les marges diffèrent de moins de 10 % du champ utile. La caméra ne mesure ni cette largeur ni la profondeur d’une ouverture.
 
 ## Vérification et résultats
+
+### Essai avec la caméra du téléphone
+
+Sur une session de **12 min 02 s** en observation, le PC a analysé **7 027 images distinctes**. Le traitement local a pris **70,6 ms** en médiane et **89,8 ms** au 95ᵉ percentile. Ces durées excluent le transport vidéo. La fusion a produit une décision sur **2 522 images distinctes**. Le journal signale aussi des interruptions vidéo et des délais dépassés. Les moteurs sont restés désarmés.
+
+Pour reproduire le calcul sur la dernière session, lancer `python temps_reel/bilan_rover.py`. Le [script](temps_reel/bilan_rover.py) compte chaque paire `generation` et `frame` une seule fois dans le journal local `temps_reel/logs/rover.csv`.
+
+Le [test des cinq modèles](temps_reel/test_rover.py) exécute YOLOv8n sur des scènes synthétiques et injecte les sorties des trois arbres INT8 dans le contrôleur de fusion. Il vérifie quatre scénarios, dont un arrêt imposé par le capteur de sol simulé. Ce test nécessite les poids ONNX locaux. Les [tests de parité](temps_reel/test_banc.py) vérifient séparément **1 992 prédictions de référence** des trois arbres.
 
 Depuis la racine, exécuter les deux suites séparément. Les [tests Webots](webots/tests) de parité INT8 nécessitent un [interpréteur TFLite compatible](webots/simulation/controllers/vibrarover/int8_model.py). Sans cet interpréteur, le test des vecteurs de référence est ignoré.
 
