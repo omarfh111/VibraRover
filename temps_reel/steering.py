@@ -7,6 +7,7 @@ import cv2
 STOP, LEFT, RIGHT, FORWARD = "STOP", "GAUCHE", "DROITE", "AVANCE"
 CLEAR, BLOCKED, UNKNOWN = "LIBRE", "BLOQUE", "INCONNU"
 MAX_AGE = .5
+CLEAR_FRAMES = 5
 SIDE_CLEAR_SECONDS = 1.0
 # Webots track plus one tyre, and chassis length. The virtual ground
 # span is a simulation assumption, not a measurement from the phone.
@@ -137,7 +138,7 @@ class Planner:
         self.motion = Motion()
 
     def confirm(self, now):
-        if (self.locked and self.empty >= 5 and self.last is not None
+        if (self.locked and self.empty >= CLEAR_FRAMES and self.last is not None
                 and 0 <= now-self.last <= MAX_AGE):
             self.locked = False
             self.recent_hazard = False
@@ -242,7 +243,7 @@ class Planner:
 
         self.count = self.count+1 if target == self.target else 1
         self.target = target
-        needed = 5 if target == FORWARD else 3
+        needed = CLEAR_FRAMES if target == FORWARD else 3
         if lost and (target == FORWARD or guarded[0 if target == LEFT else 1] != CLEAR):
             self.motion = Motion(reason="DANGER NON REVU", lanes=guarded)
         elif self.count < needed:

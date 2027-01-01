@@ -1,4 +1,4 @@
-"""Continuous desktop-only controller. No serial or motor interface."""
+"""Continuous dashboard. The simulation uses no hardware interface."""
 import csv
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ import cv2
 
 from decision import Supervisor
 from modeles_uno import ROOT, TerrainWindow, TERRAIN, UnoModels, replay_passes
-from steering import MAX_AGE, Planner, visibility
+from steering import CLEAR_FRAMES, LEFT, RIGHT, MAX_AGE, Planner, visibility
 
 sys.path.insert(0, str(ROOT / "vision"))
 from mobile import MobileDetector, ground_margins, resize_image
@@ -28,16 +28,23 @@ class Observation:
     visible: tuple
     processing_ms: float
     margins: tuple = (0, 0)
+    dark: bool = False
 
 
-def analyse(detector, frame):
+def camera_view(image, rotated):
+    image = resize_image(image)
+    return cv2.rotate(image, cv2.ROTATE_180) if rotated else image
+
+
+def analyse(detector, frame, rotated=False):
     start = time.perf_counter()
-    image = resize_image(frame.image)
+    image = camera_view(frame.image, rotated)
     margins = ground_margins(image)
     items = tuple(detector.detect_mobile(image, margins=margins))
     visible = visibility(image, margins, items)
+    dark = sum(margins) >= image.shape[1] and max(cv2.mean(image[int(.46*len(image)):])[:3]) < 35
     return Observation(frame.generation, frame.sequence, frame.decoded, image, items,
-                       visible, (time.perf_counter()-start)*1000, margins)
+                       visible, (time.perf_counter()-start)*1000, margins, dark)
 
 
 class Controller:
@@ -138,11 +145,35 @@ class Journal:
 WINDOW = "VibraRover | Pilotage simule"
 
 
-def run_live(args):
-    from dashboard import render
+def confirm_feedback(controller, hardware, now):
+    planner = controller.planner
+    if not planner.locked:
+        return "C  Aucun verrou de voie a lever"
+    if planner.empty < CLEAR_FRAMES:
+        return f"C  Attendre {CLEAR_FRAMES} images libres  ({planner.empty}/{CLEAR_FRAMES})   /   {controller.motion.reason}"
+    accepted = hardware.confirm(now) if hardware else planner.confirm(now)
+    if accepted:
+        return "C  Voie confirmee   /   Nouvelle verification"
+    return "C  Attendre une image recente et le bouton vert"
+
+
+def capture_dashboard(folder, canvas, action):
+    path = folder / f"{time.time_ns()}-{action}.png"
+    try:
+        folder.mkdir(exist_ok=True, parents=True)
+        if cv2.imwrite(str(path), canvas):
+            return f"P  Capture enregistree   /   logs/captures/{path.name}"
+    except (OSError, cv2.error):
+        pass
+    return "P  Echec de la capture   /   Verifier logs/captures"
+
+
+def run_live(args, hardware=None):
+    from dashboard import button_key, render
     cv2.setNumThreads(min(cv2.getNumberOfCPUs(), 8))
-    detector = MobileDetector(args.modele_vision)
-    controller = Controller()
+    detector = MobileDetector(args.modele_vision, fast_cpu=True)
+    controller = hardware if hardware is not None else Controller()
+    window = "VibraRover | Rover physique" if hardware else WINDOW
     journal = Journal(args.csv)
     paused, emergency = args.attente, False
     feed = Stream(args.source)
@@ -152,9 +183,20 @@ def run_live(args):
     pending = obs = None
     accepted_after = started
     previous = None
+    rotated = discard_pending = False
+    feedback, feedback_until = "", 0.
+    clicked = None
+
+    def on_mouse(event, x, y, flags, userdata):
+        nonlocal clicked
+        if event == cv2.EVENT_LBUTTONDOWN and clicked != ord("e"):
+            clicked = button_key(x, y)
+
     try:
-        cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(WINDOW, 1180, 690)
+        cv2.namedWindow(window, cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(window, 1180, 690)
+        if hardware:
+            cv2.setMouseCallback(window, on_mouse)
         with ThreadPoolExecutor(max_workers=1) as worker:
             while True:
                 frame = feed.latest()
@@ -163,15 +205,16 @@ def run_live(args):
                 if pending and pending.done():
                     result = pending.result()
                     pending = None
-                    if result.generation == generation and result.stamp >= accepted_after:
+                    if not discard_pending and result.generation == generation and result.stamp >= accepted_after:
                         obs = result
                         count += 1
+                    discard_pending = False
                 if obs and obs.generation != generation:
                     obs = None
                 if (frame and not pending and not paused and not emergency
                         and frame.sequence != last_submit and frame.decoded >= accepted_after
                         and now-frame.decoded <= MAX_AGE):
-                    pending = worker.submit(analyse, detector, frame)
+                    pending = worker.submit(analyse, detector, frame, rotated)
                     last_submit = frame.sequence
 
                 motion = controller.step(now, generation, obs, emergency=emergency, paused=paused)
@@ -185,6 +228,10 @@ def run_live(args):
                 vision = "+".join(sorted({d.kind for d in obs.items})) if fresh else "indisponible"
                 if fresh and not vision and not all(obs.visible):
                     vision = "incertain"
+                if fresh and obs.dark:
+                    vision = "sombre"
+                if hardware and obs and (now-obs.stamp)*1000 > hardware.age_limit:
+                    vision = "perimee"
                 row = dict(t_ms=int((now-started)*1000), generation=generation,
                            frame=obs.sequence if obs else None, age_ms=age,
                            vision=vision or "libre",
@@ -194,34 +241,82 @@ def run_live(args):
                            verrou=controller.planner.locked, pause=paused, urgence=emergency,
                            camera_fps=round(camera_fps, 1), detection_fps=round(detection_fps, 1),
                            traitement_ms=round(obs.processing_ms, 1) if obs else None)
-                if now-last_log >= .25 or motion != previous:
+                if hardware:
+                    row.update(hardware.status())
+                    row["erreur_camera"] = feed.error if frame is None else ""
+                    row["rotation_deg"] = 180 if rotated else 0
+                    row["feedback"] = feedback if now < feedback_until else ""
+                if now-last_log >= (.08 if hardware else .25) or motion != previous:
                     journal.append(row)
                     last_log, previous = now, motion
 
                 preview = None
                 if paused and frame and now-frame.decoded <= MAX_AGE:
-                    preview = resize_image(frame.image)
+                    preview = camera_view(frame.image, rotated)
                 canvas = render(controller, row, obs if fresh else None, preview)
-                cv2.imshow(WINDOW, canvas)
-                key = cv2.waitKey(16) & 255
-                if key in (ord("q"), ord("Q"), 27) or cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
+                cv2.imshow(window, canvas)
+                # Pick up completed inference promptly within the physical age budget.
+                key = cv2.waitKey(1 if hardware else 16) & 255
+                if clicked is not None:
+                    # Never let a simultaneous keypress mask an emergency stop.
+                    if clicked == ord("e") or key not in (ord("e"), ord("E"), ord("q"), ord("Q"), 27):
+                        key = clicked
+                    clicked = None
+                if key in (ord("q"), ord("Q"), 27) or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1:
+                    if hardware:
+                        hardware.disarm()
                     break
-                if key in (ord("e"), ord("E"), 32, ord("r"), ord("R")):
-                    if key in (ord("e"), ord("E")):
+                if key == 255:
+                    continue
+                key = chr(key).lower()
+                pressed = time.monotonic()
+                if hardware and key in ("j", "l"):
+                    side = LEFT if key == "j" else RIGHT
+                    if hardware.request_turn(side, pressed):
+                        feedback = f"{key.upper()}  Test {side}   /   0,5 s maximum"
+                    elif not hardware.enable or not hardware.flat:
+                        feedback = "J / L  Test disponible en mode FLAT uniquement"
+                    elif not hardware.turn_allowed(side):
+                        feedback = f"{side} indisponible   /   {motion.reason}"
+                    else:
+                        feedback = "Relacher la touche et attendre une seconde"
+                elif hardware and key == "a":
+                    if not hardware.enable:
+                        feedback = "A  Observation uniquement   /   PWM 0"
+                    elif emergency or paused or not hardware.can_arm:
+                        hardware.last_arm_key = pressed
+                        feedback = "A  Traction bloquee   /   " + motion.reason
+                    else:
+                        hardware.arm(pressed)
+                        feedback = "A  Autorisation active" if hardware.until else "A  Relacher puis reessayer"
+                elif key in ("e", " ", "r", "v"):
+                    if hardware:
+                        hardware.disarm()
+                    if key == "e":
                         emergency = True
-                    elif key == 32:
+                        feedback = "E  Arret urgence"
+                    elif key == " ":
                         paused = not paused
+                        feedback = "Pause" if paused else "Reprise"
+                    elif key == "v":
+                        rotated = not rotated
+                        controller.planner.locked = True
+                        feedback = "V  Rotation 180 deg" if rotated else "V  Orientation normale"
                     else:
                         emergency = False
+                        feedback = "R  Urgence levee   /   Traction desarmee"
                     accepted_after = time.monotonic()
+                    discard_pending = pending is not None
                     obs = None
                     controller.planner.reset()
-                elif key in (ord("c"), ord("C")) and not paused and not emergency:
-                    controller.planner.confirm(time.monotonic())
-                elif key in (ord("p"), ord("P")) and fresh and not paused:
-                    folder = journal.path.parent / "captures"
-                    folder.mkdir(exist_ok=True)
-                    cv2.imwrite(str(folder / f"{time.time_ns()}-{motion.action}.png"), canvas)
+                elif key == "c":
+                    feedback = ("C  Arret urgence" if emergency else "C  En pause" if paused
+                                else confirm_feedback(controller, hardware, pressed))
+                elif key == "p":
+                    feedback = capture_dashboard(journal.path.parent / "captures", canvas, motion.action)
+                else:
+                    feedback = "Touche inconnue   /   Utiliser les commandes affichees"
+                feedback_until = time.monotonic() + 2.
     finally:
         journal.close()
         feed.close()

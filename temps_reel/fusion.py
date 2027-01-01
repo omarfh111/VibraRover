@@ -13,7 +13,7 @@ ARTIFACT = Path(__file__).with_name("fusion_vision.json")
 class FusionInput:
     vision_kinds: frozenset[str]
     front_mm: int
-    ground_mm: int
+    ground_mm: int | None
     approach_hint: bool
     smooth_terrain: bool
 
@@ -34,10 +34,21 @@ class FusionModel:
 
     def predict(self, observation):
         values = observation.vector()
-        index = 0
+        pending = [0]
+        actions = set()
         for _ in self.nodes:
-            node = self.nodes[index]
+            if not pending:
+                break
+            node = self.nodes[pending.pop()]
             if "action" in node:
-                return node["action"]
-            index = node["left"] if values[node["feature"]] <= node["threshold"] else node["right"]
-        raise ValueError("Arbre de fusion invalide")
+                actions.add(node["action"])
+                continue
+            value = values[node["feature"]]
+            if value is None:
+                # Sans télémètre au sol, retenir la décision la plus prudente.
+                pending.extend((node["left"], node["right"]))
+            else:
+                pending.append(node["left"] if value <= node["threshold"] else node["right"])
+        if pending or not actions:
+            raise ValueError("Arbre de fusion invalide")
+        return max(actions, key=("AVANCER", "RALENTIR", "VERIFIER").index)
