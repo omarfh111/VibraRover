@@ -13,6 +13,21 @@ class MobileTests(unittest.TestCase):
     def setUp(self):
         self.detector = MobileDetector()
 
+    def test_live_cpu_keeps_yolo_coordinates_and_confidence(self):
+        from unittest.mock import Mock
+        image = np.zeros((360, 640, 3), np.uint8)
+        predictions = np.zeros((1, 84, 2), np.float32)
+        predictions[0, :5, 0] = (320, 320, 100, 80, .90)
+        self.detector.model = Mock()
+        self.detector.model.forward.return_value = predictions
+        expected = self.detector._recognize_objects(image)
+        self.assertEqual(expected[0].bbox, (270, 140, 100, 80))
+        self.detector.input_name = "images"
+        self.detector.model.run.return_value = [predictions]
+        self.assertEqual(self.detector._recognize_objects(image), expected)
+        inputs = self.detector.model.run.call_args.args[1]
+        np.testing.assert_array_equal(inputs["images"], self.detector.model.setInput.call_args.args[0])
+
     def test_uneven_interior_on_coloured_surfaces(self):
         for color in [(205, 60, 60), (60, 75, 226), (196, 63, 157)]:
             for x in (140, 335, 482):
@@ -109,6 +124,15 @@ class MobileTests(unittest.TestCase):
                 Detection("obstacle", (120, 310, 20, 22), name, .45)]
             self.assertEqual(self.detector.detect_mobile(frame),
                              [Detection("obstacle", box, "Obstacle possible", .31)])
+
+    def test_uncertain_class_keeps_obstacle_geometry(self):
+        frame = np.full((360, 640, 3), 145, np.uint8)
+        self.detector.model = object()
+        for box, score in (((590, 310, 50, 50), .56), ((590, 345, 50, 15), .9)):
+            self.detector._recognize_objects = lambda frame: [
+                Detection("obstacle", box, "bateau", score)]
+            self.assertEqual(self.detector.detect_mobile(frame),
+                             [Detection("obstacle", box, "Obstacle possible", score)])
 
     def test_tall_dark_corner_is_not_a_hole(self):
         frame = np.full((360, 640, 3), 160, np.uint8)

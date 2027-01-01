@@ -200,6 +200,10 @@ class MobileDetector(Detector):
                     if y+h < .60*height or w*h < .015*width*height or min(w,h) < .06*min(width,height):
                         continue
                     obj = Detection("obstacle", obj.bbox, "Obstacle possible", obj.score)
+                elif obj.score < .65 or (y+h >= height-1 and h < .10*height):
+                    # Keep the entire obstacle for planning. A cropped sliver or
+                    # modest class score does not justify a specific object name.
+                    obj = Detection("obstacle", obj.bbox, "Obstacle possible", obj.score)
                 items.append(obj)
         for obj in _large_foreground(frame):
             if not any(d.kind == "obstacle" and _overlap_fraction(obj.bbox, d.bbox) > .70

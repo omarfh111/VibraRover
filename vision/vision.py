@@ -40,10 +40,27 @@ class Detector:
         self,
         model_path: str | Path | None = None,
         hole_threshold: int = 65,
+        *,
+        fast_cpu: bool = False,
     ):
         if not 0 <= hole_threshold <= 255:
             raise ValueError("Le seuil des zones sombres doit etre compris entre 0 et 255.")
         self.hole_threshold = hole_threshold
+        self.input_name = None
+        if model_path and fast_cpu:
+            try:
+                import onnxruntime as ort
+            except ImportError:
+                print("ONNX Runtime indisponible, utilisation de OpenCV.")
+            else:
+                # Leave CPU time for camera decoding, telemetry and rendering.
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = min(4, max(1, cv2.getNumberOfCPUs()))
+                options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+                self.model = ort.InferenceSession(str(model_path), options,
+                                                  providers=["CPUExecutionProvider"])
+                self.input_name = self.model.get_inputs()[0].name
+                return
         self.model = cv2.dnn.readNetFromONNX(str(model_path)) if model_path else None
 
     def detect(self, frame: np.ndarray) -> list[Detection]:
@@ -116,8 +133,11 @@ class Detector:
             frame, (resized_width, resized_height)
         )
         blob = cv2.dnn.blobFromImage(image, 1 / 255, swapRB=True)
-        self.model.setInput(blob)
-        predictions = self.model.forward()[0].T
+        if self.input_name is not None:
+            predictions = self.model.run(None, {self.input_name: blob})[0][0].T
+        else:
+            self.model.setInput(blob)
+            predictions = self.model.forward()[0].T
         class_ids = np.argmax(predictions[:, 4:], axis=1)
         scores = predictions[np.arange(len(predictions)), class_ids + 4]
         boxes, labels, confidences = [], [], []
