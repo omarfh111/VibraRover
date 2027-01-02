@@ -1,147 +1,122 @@
-# VibraRover
+<p align="center">
+  <img src="docs/assets/vibrarover.svg" width="920" alt="VibraRover · Inspection des sols et évitement d’obstacles">
+</p>
+<p align="center">
+  <a href="https://github.com/omarfh111/VibraRover/actions/workflows/ci.yml"><img alt="Tests GitHub Actions" src="https://github.com/omarfh111/VibraRover/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="#démarrage-rapide"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&amp;logoColor=white"></a>
+  <a href="temps_reel/ROVER.md"><img alt="Arduino Uno et ESP32" src="https://img.shields.io/badge/Uno-ESP32-008C95?logo=arduino&amp;logoColor=white"></a>
+  <a href="vision/README.md"><img alt="Vision YOLOv8n" src="https://img.shields.io/badge/Vision-YOLOv8n-6D57CA"></a>
+  <a href="notebooks/README.md"><img alt="TinyML INT8" src="https://img.shields.io/badge/TinyML-INT8-148366"></a>
+  <a href="LICENSE"><img alt="Licence du code MIT" src="https://img.shields.io/badge/Licence-MIT-41556C"></a>
+</p>
+<p align="center">
+  <a href="#démarrage-rapide">Démarrage</a> · <a href="#caméra-en-direct">Caméra</a> · <a href="#rover-physique">Rover</a> · <a href="notebooks/README.md">8 notebooks</a> · <a href="#résultats">Résultats</a> · <a href="#dépannage">Dépannage</a>
+</p>
 
-VibraRover est un prototype d’inspection des sols en intérieur développé par l’équipe **Damacia**. Il classe le revêtement à partir des vibrations, adapte l’allure et réagit aux obstacles et aux ouvertures dans le sol.
-
-**Sur le rover physique**, le téléphone filme la voie avec IP Webcam. Le PC analyse les images et combine les détections avec les mesures de l’Arduino Uno. L’ESP32 assure la liaison Wi-Fi entre le PC et le rover. Le [banc PC](temps_reel/README.md) permet de rejouer les scénarios avec des capteurs et des moteurs simulés.
-
-## Cahier des charges et matériel
-
-- [Cahier des charges final · cinq modèles](docs/VibraRover_Cahier_5_modeles.docx)
-- [Cahier des charges initial · V1](docs/Cahier_des_charges_VibraRover_Arduino_Uno_Damacia_V1.docx)
-- [Fiche matériel](docs/MATERIEL.md) avec la nomenclature, le rôle des pièces et les extensions prévues
-
-Le cahier présente aussi la cible ESP32-S3. Sur le montage actuel, l’Uno commande les moteurs et l’ESP32 transporte les données. Les mesures AVR concernent l’Uno simulé. Pour choisir le bon schéma, consulter le [tableau des montages](docs/MATERIEL.md#quel-montage-utiliser).
+**VibraRover** repère les sols qui font vibrer un chariot, adapte son allure et contourne les obstacles. L’équipe **Damacia · 4IA2** a monté un téléphone sur le rover pour filmer la voie. Vous pouvez essayer la détection sur votre PC **sans Arduino, ESP32 ni moteurs**.
 
 ## Démarrage rapide
 
-Cloner le dépôt ou extraire l’archive complète pour conserver les chemins relatifs entre modules. Avec Python 3.10 à 3.13, activer un environnement virtuel puis installer [NumPy, OpenCV et ONNX Runtime](temps_reel/requirements.txt) depuis la racine du dépôt.
+Extrayez le ZIP complet ou clonez le dépôt. Ouvrez un terminal dans le dossier qui contient `run.py` avec **Python 3.12 64 bits** et Tkinter, puis lancez
 
 ```sh
-python -m pip install -r temps_reel/requirements.txt
+python run.py
 ```
 
-### Environnements Python
+Sous Windows, un double-clic sur **[START.cmd](START.cmd)** ouvre le même menu. Sur macOS ou Linux, utilisez `python3` si nécessaire.
 
-Pour Windows et Python 3.12, créer les environnements nécessaires depuis la racine du dépôt. Les deux premiers lanceurs du banc et du rover reconnaissent automatiquement `.camera-env`. Pour les autres commandes, utiliser le Python de l’environnement choisi.
+1. Gardez **Simulation automatique** et cliquez sur **Lancer la simulation**. Au premier essai, laissez le terminal ouvert pendant l’installation des [dépendances](temps_reel/requirements.txt) via Internet.
+2. Regardez le rover passer du sol lisse au sol rugueux, freiner et réagir aux pertes de signal. Ce scénario de **18 secondes** génère ses images sans caméra ni poids YOLO.
+3. Appuyez sur **Espace** pour faire une pause, **R** pour rejouer ou **Q** pour revenir au menu.
 
-```bat
-py -3.12 -m venv .camera-env
-.camera-env\Scripts\python -m pip install -r temps_reel/requirements.txt
+<details>
+<summary>Aperçu du lanceur et commandes directes</summary>
 
-py -3.12 -m venv .venv-uno
-.venv-uno\Scripts\python -m pip install -r uno/modeles/requirements.txt
+![Centre de pilotage de VibraRover](docs/assets/lanceur.png)
 
-py -3.12 -m venv .venv-webots
-.venv-webots\Scripts\python -m pip install -r webots/training/requirements.txt
-```
-
-Le banc utilise NumPy 2.2.6 avec OpenCV 4.12. L’entraînement Uno utilise NumPy 2.3.5, incompatible avec cette version d’OpenCV. Garder ces installations séparées. Pour exécuter le [notebook Webots](webots/training/VibraRover_entrainement_Kaggle.ipynb), sélectionner le noyau de `.venv-webots`. L’entraînement YOLO possède son [propre environnement](vision/PROTOCOLE.md#installation-et-fichiers).
-
-### Observer la voie depuis le téléphone
-
-1. [Préparer les poids YOLOv8n](vision/PROTOCOLE.md#installation-et-fichiers) dans `vision/models/yolov8n.onnx`. Couper les moteurs et suivre le [guide de montage](temps_reel/ROVER.md) pour installer **RoverDrive** sur l’Uno et **RoverBridge** sur l’ESP32.
-2. Connecter le téléphone, le PC et l’ESP32 au même réseau local. Démarrer IP Webcam et orienter la caméra vers le sol devant le rover.
-3. Sous Windows, ouvrir [Demarrer_Rover.cmd](Demarrer_Rover.cmd). Saisir l’URL du flux, l’IP de l’ESP32 et la clé privée. Appuyer sur **Entrée** pour observer les décisions avec les moteurs désarmés.
-
-Le PC exécute **YOLOv8n** et l’**arbre de fusion**. L’Uno exécute les arbres INT8 **terrain** et **obstacle**. Le cinquième modèle, l’**arbre trou**, exige un VL53L0X orienté vers le sol et `USE_GROUND=1`. Sans ce capteur, le tableau affiche `Sol N/D` et la fusion retient la décision la plus prudente parmi les branches possibles.
-
-### Reproduire le banc en une commande
-
-```sh
-python temps_reel/simuler.py --sans-fenetre --csv temps_reel/logs/reproduction.csv
-```
-
-Le [scénario de 18 secondes](temps_reel/simuler.py) génère ses propres images, sans caméra ni poids YOLO. Il enchaîne 13 étapes, dont le passage sur sol rugueux, l’approche d’un bloc, une rupture du niveau du sol et des pertes de signal.
-
-**Résultat attendu** — Le CSV contient 1 800 mesures espacées de 10 ms. La dernière ligne indique `t_ms=17990`, `decision=PARCOURS TERMINE` et `pwm=0`. Pour afficher le scénario, retirer `--sans-fenetre` ou lancer [Demarrer_Simulation.cmd](Demarrer_Simulation.cmd) sous Windows.
-
-### Tester l’évitement avec une caméra
-
-1. [Préparer les poids YOLOv8n COCO](vision/PROTOCOLE.md#installation-et-fichiers) depuis le dossier `vision/` et placer l’export ONNX statique de 640 × 640 pixels dans `vision/models/yolov8n.onnx`. Les poids sont exclus du dépôt.
-2. Sous Windows, lancer [Demarrer_Fusion_Telephone.cmd](Demarrer_Fusion_Telephone.cmd) et saisir l’URL directe du flux MJPEG ou RTSP. Pour la webcam du PC, utiliser la commande ci-dessous.
-3. Vérifier le cadrage. Avec `--attente`, appuyer sur **Espace** pour démarrer l’analyse.
-
-```sh
-python temps_reel/simuler.py --continu --source 0 --attente --csv temps_reel/logs/camera.csv
-```
-
-| Touche | Action en mode continu |
+| Pour… | Depuis la racine du projet |
 | --- | --- |
-| **Espace** | Suspendre ou reprendre l’analyse |
-| **E** / **R** | Déclencher l’arrêt d’urgence / réarmer après cet arrêt |
-| **C** | Confirmer visuellement la voie libre après disparition d’un danger |
-| **P** | Enregistrer une capture du tableau de bord |
-| **Q** / **Échap** | Fermer la session |
+| Ouvrir directement le scénario | `python run.py --demo` |
+| Rejouer le parcours sans fenêtre | `python run.py --headless` |
+| Utiliser la webcam principale | `python run.py --camera` |
+| Ouvrir IP Webcam avec votre adresse | `python run.py --camera http://192.168.1.10:8080/video` |
+| Ouvrir le pilote physique dans le terminal | `python run.py --rover` |
+| Charger les six blocs dans Webots installé | `python run.py --webots` |
+| Préparer le banc et la vision avant une séance hors ligne | `python run.py --prepare` |
+| Vérifier l’installation et tester le modèle disponible sans téléchargement | `python run.py --check` |
+| Lancer les tests du lanceur, du banc et de Webots | `python run.py --test` |
 
-Le [mode continu](temps_reel/CONTINU.md) produit un journal CSV et un instantané JSON. Les captures contiennent l’image réelle. Le dossier `temps_reel/logs/` est ignoré par Git. La valeur `age_ms` commence au décodage sur le PC et exclut le transport depuis le téléphone.
+Le scénario complet écrit **1 800 mesures** dans `temps_reel/logs/banc.csv`. La dernière ligne doit indiquer `t_ms=17990`, `decision=PARCOURS TERMINE` et `pwm=0`.
 
-## Choisir un environnement
+Le lanceur réutilise un environnement compatible parmi `.demo-env`, `.camera-env` et le Python actif. Sinon, il crée `.demo-env` ici et y installe NumPy, OpenCV et ONNX Runtime. L’entraînement utilise des environnements séparés.
 
-| Environnement | Ce que l’on peut vérifier | Point d’entrée |
-| --- | --- | --- |
-| [Banc PC](temps_reel/README.md) | Scénario fixe en ligne droite ou évitement en mode continu | [Simulateur](temps_reel/simuler.py) |
-| [Wokwi final · Damacia V3](uno/damacia/README.md) | Quatre composants personnalisés, tests de trou et de fusion par commandes série | [Uno](uno/damacia/wokwi) · [ESP32 indépendant](uno/damacia/wokwi-esp32) |
-| [Arduino Uno et Wokwi](uno/README.md) | Trois arbres de décision, ralentissement et arrêt en ligne droite sans caméra | [Montage Wokwi](uno/wokwi) · [Entraînement](uno/modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) |
-| [Webots](webots/README.md) | Navigation 3D et retour sur la piste avec un classifieur de terrain TFLite distinct | [Lanceur Windows](webots/Demarrer_Webots.cmd) · [Entraînement](webots/training/VibraRover_entrainement_Kaggle.ipynb) |
-| [Vision sur PC](vision/README.md) | Détection sur images et vidéo, comparaison des détecteurs | [Application](vision/vibra_rover.py) · [Notebook](vision/Validation_VibraRover.ipynb) |
+</details>
 
-## Architecture du mode continu
+## Caméra en direct
 
-Le [contrôleur PC](temps_reel/live.py) combine cinq modèles. Il exécute les trois arbres INT8 à partir des [en-têtes Uno](uno/arduino/VibraRoverUno), traite la caméra avec YOLOv8n et OpenCV, puis utilise un [arbre de fusion](temps_reel/fusion_vision.json) pour choisir l’allure. Des règles géométriques déterminent la direction.
+1. Sur le téléphone, démarrez **IP Webcam**. Reliez le PC et le téléphone au même Wi-Fi privé.
+2. Choisissez **Téléphone**, collez l’adresse affichée par l’application, par exemple `http://192.168.1.10:8080`, puis cliquez sur **Ouvrir le flux vidéo**. Le lanceur ajoute `/video` si nécessaire. Sans téléphone, choisissez **Webcam du PC** et gardez `0`.
+3. Cadrez un sol éclairé et placez un objet sur un côté. Les cadres suivent les détections. Les indicateurs en bas montrent les voies libres ou bloquées. À droite, la flèche donne la direction proposée et les barres indiquent la commande de chaque roue.
+
+![Ouverture possible à gauche, voie droite libre et contournement simulé](docs/assets/dashboard.png)
+
+**Seule la vidéo est réelle dans ces deux modes.** Les distances, les vibrations et les roues sont simulées. Le PC ne contacte aucune carte. **E** déclenche l’arrêt, **R** lève l’urgence, **C** confirme la voie après inspection, **V** retourne l’image de 180°, **P** enregistre une capture et **Q** quitte. Les [journaux et captures](temps_reel/CONTINU.md) restent dans `temps_reel/logs/`, hors Git.
+
+Si l’export de l’équipe est absent, le premier lancement caméra récupère un [export YOLOv8n de démonstration](https://huggingface.co/inference4j/yolov8n/tree/5037c8c176f2b1d1ffd704ac8f20573cda95a638) de 12,2 Mio. Le [lanceur](launcher/runtime.py) contrôle sa taille et son empreinte SHA-256 avant de le conserver dans `vision/models/yolov8n-demo.onnx`. Le pilote physique exige son propre fichier.
+
+## Rover physique
+
+**Essai sur piste réalisé par Damacia.** Avec le téléphone fixé sur le châssis, l’équipe a testé la mise en mouvement, le contournement d’obstacles et la coupure de la commande à **25 cm**. Ce seuil désigne la distance lue par le sonar au déclenchement. La distance parcourue ensuite par inertie reste à mesurer.
+
+> 🎬 **Vidéo de démonstration** · Essai sur piste filmé par l’équipe. Lien à venir.
+<!-- Remplacer cette ligne par le lien de la vidéo après publication. -->
 
 ```mermaid
-flowchart TD
-    D["Distances simulées"] --> O["Arbre obstacle"]
-    D --> H["Arbre trou"]
-    CAM["Caméra"] --> V["YOLOv8n et OpenCV"]
-    IMU["Vibrations rejouées"] --> T["Arbre terrain"]
-    D --> S["Supervision et fusion"]
-    O --> S
-    H --> S
-    T --> S
-    V -->|Détections| S
-    V -->|Espace visible| P["Choix de direction"]
-    S -->|Allure autorisée| P
-    P --> M["Roues simulées"]
-    classDef decision fill:#d9f2ee,stroke:#16746d,color:#113d3b
-    class S,P decision
+flowchart LR
+    TEL["Téléphone · IP Webcam"] -->|Vidéo| PC["PC · Vision et fusion"]
+    PC <-->|Wi-Fi| ESP["ESP32 · RoverBridge"]
+    ESP <-->|UART| UNO["Arduino Uno · RoverDrive"]
+    CAP["IMU et sonar"] --> UNO
+    TOF["Télémètre au sol en option"] -.-> UNO
+    UNO -->|PWM| MOT["Moteurs"]
 ```
 
-- **Capteurs simulés.** Le contrôleur rejoue un sol lisse à 100 Hz. Les distances par défaut sont de 650 mm devant le rover et 75 mm vers le sol. L’[arbre terrain](temps_reel/modeles_uno.py) traite 50 échantillons, puis actualise sa prédiction tous les 25 échantillons en mouvement.
-- **Vision.** [YOLOv8n](vision/vision.py) repère les objets. [OpenCV](vision/mobile.py) recherche les ouvertures et leurs rebords par contraste et par forme. Le nom de la classe COCO ne détermine pas le sens du virage.
-- **Fusion.** Les [sept entrées](temps_reel/fusion.py) sont les trois signaux visuels (obstacle, ouverture, rebord), les deux distances, le rapprochement et l’indication de terrain prudent. L’arbre trou peut imposer un arrêt avant la fusion.
+Suivez le **[guide de montage et d’essai](temps_reel/ROVER.md)** pour le câblage, les firmwares et l’appairage. Conservez l’[export ONNX de l’équipe](vision/PROTOCOLE.md#installation-et-fichiers) dans `vision/models/yolov8n.onnx`. Sélectionnez **Rover physique**, puis saisissez dans le terminal l’URL complète du flux, l’IPv4 de l’ESP32 et la clé privée.
 
-### Pourquoi le rover s’arrête ou tourne
+Au choix du mode, **Entrée** garde les moteurs désarmés. Vérifiez d’abord la télémétrie roues surélevées, alimentation des moteurs coupée. Le lanceur appelle le [pilote existant](temps_reel/rover.py) sans transmettre d’autorisation de traction. [Demarrer_Rover.cmd](Demarrer_Rover.cmd) reste disponible.
 
-Le [superviseur](temps_reel/decision.py) fixe la commande de vitesse (PWM) à 155, 95 ou 0. Le [planificateur](temps_reel/steering.py) vérifie ensuite la visibilité et la largeur disponible pour tourner. En virage, une roue reste à zéro et l’autre est limitée à 85. Les deux roues restent à zéro pendant la confirmation.
+## Les cinq modèles
 
-```mermaid
-flowchart TD
-    A{"Arrêt imposé ?"} -->|Oui| S1["STOP"]
-    A -->|Non| B{"Danger visible ?"}
-    B -->|Oui| C{"Virage confirmé ?"}
-    B -->|Non| D{"Avance autorisée ?"}
-    C -->|Oui| T["GAUCHE ou DROITE"]
-    C -->|Non| S2["STOP"]
-    D -->|Non| S2
-    D -->|Oui| F["AVANCE"]
-    classDef stop fill:#ffe6e3,stroke:#ac4238,color:#72211a
-    class S1,S2 stop
-```
+Le traitement des vibrations et des distances sur l’Uno limite le délai de réaction et garde les arrêts locaux indépendants du Wi-Fi. Le PC prend en charge le calcul vidéo et la fusion. Le pilotage complet nécessite la liaison locale avec l’ESP32.
 
-| Situation | Comportement |
-| --- | --- |
-| Urgence, perte d’un capteur, distance avant ≤ 200 mm ou distance au sol ≥ 135 mm | Arrêt immédiat. Après un obstacle frontal, il faut au moins 230 mm pour lever ce blocage. |
-| Image absente ou âgée de plus de 500 ms depuis le décodage | Arrêt. En cas de déconnexion, le [lecteur vidéo](vision/stream.py) réessaie automatiquement et écarte les résultats de l’ancienne connexion. |
-| Ouverture latérale et côté opposé suffisamment dégagé | Virage après trois images distinctes et cohérentes. Un centre incertain ou deux voies impraticables imposent l’arrêt. |
-| Danger central ou ouverture proche du bord inférieur | La marche avant reste verrouillée même si la détection disparaît. Après cinq images dégagées, **C** permet de lever le verrou. |
-| Reprise en ligne droite | Cinq images dégagées sont nécessaires. Après un danger latéral, le passage doit aussi rester libre pendant une seconde. |
+| Modèle | Entrée et sortie | Apprentissage / validation / test |
+| --- | --- | ---: |
+| [Terrain · Uno](notebooks/01_Terrain_Uno.ipynb) | Vibrations et PWM → lisse, rugueux, souple ou autre | 384 / 144 / 192 fenêtres |
+| [Obstacle · Uno](notebooks/02_Obstacle_Uno.ipynb) | Sonar frontal → libre ou ralentir | 3 000 / — / 900 cas |
+| [Trou · Uno](notebooks/03_Trou_Uno.ipynb) | Distance au sol et variation → sol présent ou trou probable | 3 000 / — / 900 cas |
+| [Vision · PC](notebooks/04_Vision_YOLOv8n_OpenCV.ipynb) | YOLOv8n COCO et OpenCV → obstacles et ouvertures | 120 / 30 / 50 images¹ |
+| [Fusion · PC](notebooks/05_Fusion_PC.ipynb) | Sept signaux → avancer, ralentir ou vérifier | 6 000 / — / 1 800 cas |
 
-La [géométrie simulée](temps_reel/CONTINU.md#commande-simulée) suppose une largeur visible de 700 mm pour un rover de 205 mm de large. Plus le bas de la détection approche du bord inférieur de l’image, plus le planificateur élargit le passage requis, jusqu’à la diagonale du châssis (environ 284 mm). Si les deux côtés sont libres, il privilégie la plus grande marge et conserve le virage précédent lorsque les marges diffèrent de moins de 10 % du champ utile. La caméra ne mesure ni cette largeur ni la profondeur d’une ouverture.
+Les [cinq notebooks et trois annexes](notebooks/README.md) contiennent les résultats exécutés. Les jeux du tableau sont synthétiques. Pour le terrain, la séparation se fait par passage. ¹ La répartition des images concerne l’[expérience d’affinage](vision/PROTOCOLE.md). La version embarquée sur le PC utilise les poids COCO et un traitement OpenCV dédié.
 
-## Vérification et résultats
+**Ce que décident les règles.** Les modèles proposent une allure ou signalent un danger. La géométrie de la voie guide le virage. Les seuils du sonar et les pertes de signal peuvent imposer l’arrêt. Sans VL53L0X orienté vers le bas, l’arbre trou reste inactif sur le rover et le tableau affiche `Sol N/D`. La fusion retient alors la décision la plus prudente.
 
-### Essai avec la caméra du téléphone
+## Résultats
+
+Sur **260 fenêtres synthétiques** de l’[expérience Webots](webots/README.md#mesures-du-notebook-exécuté), le modèle quantifié conserve la précision du modèle flottant. Le fichier INT8 occupe **132 octets de plus** et la latence médiane reste identique.
+
+| Méthode terrain | Exactitude | F1 macro | Taille du fichier | Médiane CPU | P95 CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Règles | 96,15 % | 0,958 | — | — | — |
+| TFLite FP32 | 100 % | 1,000 | 1 004 o | 0,5 µs | 0,6 µs |
+| TFLite INT8 | 100 % | 1,000 | 1 136 o | 0,5 µs | 0,5 µs |
+
+Ces temps couvrent uniquement l’appel au modèle sur PC. La RAM maximale reste à mesurer. Sur **200 images routières réelles**, le détecteur continu a retrouvé **1 trou sur 409**. Cette limite exclut tout usage de la caméra seule comme protection contre le vide.
+
+<details>
+<summary>Consulter les mesures par modèle, les essais vidéo et les tests de parité</summary>
+
+### Mesures antérieures en observation, moteurs désarmés
 
 Sur une session de **12 min 02 s** en observation, le PC a analysé **7 027 images distinctes**. Le traitement local a pris **70,6 ms** en médiane et **89,8 ms** au 95ᵉ percentile. Ces durées excluent le transport vidéo. La fusion a produit une décision sur **2 522 images distinctes**. Le journal signale aussi des interruptions vidéo et des délais dépassés. Les moteurs sont restés désarmés.
 
@@ -149,7 +124,7 @@ Pour reproduire le calcul sur la dernière session, lancer `python temps_reel/bi
 
 Le [test des cinq modèles](temps_reel/test_rover.py) exécute YOLOv8n sur des scènes synthétiques et injecte les sorties des trois arbres INT8 dans le contrôleur de fusion. Il vérifie quatre scénarios, dont un arrêt imposé par le capteur de sol simulé. Ce test nécessite les poids ONNX locaux. Les [tests de parité](temps_reel/test_banc.py) vérifient séparément **1 992 prédictions de référence** des trois arbres.
 
-Depuis la racine, exécuter les deux suites séparément. Les [tests Webots](webots/tests) de parité INT8 nécessitent un [interpréteur TFLite compatible](webots/simulation/controllers/vibrarover/int8_model.py). Sans cet interpréteur, le test des vecteurs de référence est ignoré.
+Le lanceur exécute les trois suites avec `python run.py --test`. Pour isoler les deux suites métier, exécuter les commandes suivantes depuis la racine. Les [tests Webots](webots/tests) de parité INT8 nécessitent un [interpréteur TFLite compatible](webots/simulation/controllers/vibrarover/int8_model.py). Sans cet interpréteur, le test des vecteurs de référence est ignoré.
 
 ```sh
 python -m unittest discover -s temps_reel
@@ -209,7 +184,134 @@ Comparer les scores uniquement pour une même tâche et un même jeu de test. La
 
 - **Arbres et TFLite.** Les six premières latences sont des mesures locales en Python 3.12, par prédiction, sur 31 séries de 1 000 appels (médiane). Le score de [fusion](temps_reel/entrainer_fusion.py) mesure la reproduction de règles synthétiques. Le F1 du modèle de danger Webots est calculé à partir de sa matrice de confusion.
 - **Vision.** Le [script de comparaison](vision/benchmark_vision.py) mesure la latence médiane par image, prétraitement et post-traitement compris. Les deux modèles PyTorch utilisent 320 pixels, l’export ONNX hybride 640 pixels. Le [modèle affiné](vision/resultats/metriques.json) retrouve les 70 cibles avec un faux positif. Le [protocole](vision/PROTOCOLE.md#comparaison) regroupe les classes COCO sous « obstacle ». Le score de 0,923 concerne le [détecteur hybride de référence](vision/vision.py). Le mode continu utilise les poids COCO avec un [traitement distinct](vision/mobile.py).
-- **Systèmes simulés.** L’[émulation AVR](uno/tests/resultats_avr_sim.json) rapporte 36 µs au 95ᵉ centile pour l’inférence terrain. Le [parcours Webots à six blocs](webots/validation/clearance_test.txt) enregistre deux détours et aucune collision. Les [essais physiques](uno/protocol/PROCEDURE.md) et la validation vidéo sur piste réelle restent à réaliser.
+- **Systèmes simulés.** L’[émulation AVR](uno/tests/resultats_avr_sim.json) rapporte 36 µs au 95ᵉ centile pour l’inférence terrain. Le [parcours Webots à six blocs](webots/validation/clearance_test.txt) enregistre deux détours et aucune collision. Pour les mesures de terrain reproductibles, voir le [protocole de collecte](uno/protocol/PROCEDURE.md).
+
+</details>
+
+## Dépannage
+
+| Symptôme | Vérification |
+| --- | --- |
+| Python introuvable ou fenêtre absente | Sous Windows, essayez `py -3.12 run.py`. Installez Python 64 bits avec Tcl/Tk et pip. Sous Linux, vérifiez les paquets Tk et venv de votre distribution. Sans écran, utilisez `python run.py --headless`. |
+| Installation interrompue ou imports impossibles | Extrayez tout le ZIP dans un dossier accessible en écriture. Avec Internet, relancez `python run.py --prepare`, puis **Diagnostic**. Utilisez Python 3.12 et gardez l’entraînement séparé. |
+| Démo sans Internet ou erreur YOLO | Préparez la machine à l’avance avec `--prepare`. Vérifiez la ligne « Inférence caméra vérifiée » avec `--check`. Le scénario fixe fonctionne sans poids après installation. Pour le rover, rétablissez l’export original de l’équipe. |
+| Téléphone déconnecté ou webcam noire | Ouvrez l’URL complète avec `/video` dans le navigateur du PC. Vérifiez le serveur IP Webcam et le réseau local. Pour la webcam, fermez les autres applications vidéo, vérifiez les autorisations et essayez `1`. |
+| Image inversée, sombre ou périmée | Appuyez sur **V**, éclairez le sol, essayez 1280 × 720 puis refaites le [calibrage](vision/CALIBRAGE.md). L’âge affiché commence au décodage sur le PC et exclut le délai réseau. |
+| Port COM absent ou occupé | Pour téléverser les firmwares, utilisez un câble USB de données. Sélectionnez la bonne carte et son port dans l’IDE Arduino. Fermez les autres moniteurs série. Aucun port COM n’est requis en simulation. |
+| ATTENTE ESP / UNO | Vérifiez l’IPv4, le réseau 2,4 GHz de l’ESP32, la clé de 32 caractères hexadécimaux et le moniteur à 115200 bauds. Si `link=WAIT` persiste, contrôlez la [liaison UART](temps_reel/ROVER.md). Gardez la clé privée hors des captures et du dépôt. |
+| Les moteurs restent à zéro | En observation, c’est normal. Sur le rover, un écho perdu ou une mesure ≤ 25 cm coupe la commande. Il faut trois échos consécutifs ≥ 30 cm pour lever ce blocage. Le banc utilise 20 et 23 cm. **R** lève l’urgence sans autoriser la traction. Après disparition du danger, vérifiez la voie avant **C**. |
+| Webots introuvable ou « MODE DEMO AUTO » | Installez [Webots](webots/README.md), ajoutez son exécutable au PATH ou définissez `WEBOTS_HOME`. Pour le mode INT8, installez l’interpréteur TFLite dans le Python utilisé par Webots. |
+
+En cas de problème, joignez la sortie de `python run.py --check` après avoir masqué les chemins personnels. Conservez les captures de la caméra en local.
+
+## Choisir un environnement
+
+| Environnement | Ce que l’on peut vérifier | Point d’entrée |
+| --- | --- | --- |
+| [Banc PC](temps_reel/README.md) | Scénario fixe en ligne droite ou évitement en mode continu | [Simulateur](temps_reel/simuler.py) |
+| [Wokwi final · Damacia V3](uno/damacia/README.md) | Quatre composants personnalisés, tests de trou et de fusion par commandes série | [Uno](uno/damacia/wokwi) · [ESP32 indépendant](uno/damacia/wokwi-esp32) |
+| [Arduino Uno et Wokwi](uno/README.md) | Trois arbres de décision, ralentissement et arrêt en ligne droite sans caméra | [Montage Wokwi](uno/wokwi) · [Entraînement](uno/modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) |
+| [Webots](webots/README.md) | Navigation 3D et retour sur la piste avec un classifieur de terrain TFLite distinct | [Lanceur Windows](webots/Demarrer_Webots.cmd) · [Entraînement](webots/training/VibraRover_entrainement_Kaggle.ipynb) |
+| [Vision sur PC](vision/README.md) | Détection sur images et vidéo, comparaison des détecteurs | [Application](vision/vibra_rover.py) · [Notebook](vision/Validation_VibraRover.ipynb) |
+
+<details>
+<summary>Architecture et règles du simulateur en mode continu</summary>
+
+## Architecture du mode continu
+
+Le [contrôleur PC](temps_reel/live.py) combine cinq modèles. Il exécute les trois arbres INT8 à partir des [en-têtes Uno](uno/arduino/VibraRoverUno), traite la caméra avec YOLOv8n et OpenCV, puis utilise un [arbre de fusion](temps_reel/fusion_vision.json) pour choisir l’allure. Des règles géométriques déterminent la direction.
+
+```mermaid
+flowchart TD
+    D["Distances simulées"] --> O["Arbre obstacle"]
+    D --> H["Arbre trou"]
+    CAM["Caméra"] --> V["YOLOv8n et OpenCV"]
+    IMU["Vibrations rejouées"] --> T["Arbre terrain"]
+    D --> S["Supervision et fusion"]
+    O --> S
+    H --> S
+    T --> S
+    V -->|Détections| S
+    V -->|Espace visible| P["Choix de direction"]
+    S -->|Allure autorisée| P
+    P --> M["Roues simulées"]
+    classDef decision fill:#d9f2ee,stroke:#16746d,color:#113d3b
+    class S,P decision
+```
+
+- **Capteurs simulés.** Le contrôleur rejoue un sol lisse à 100 Hz. Les distances par défaut sont de 650 mm devant le rover et 75 mm vers le sol. L’[arbre terrain](temps_reel/modeles_uno.py) traite 50 échantillons, puis actualise sa prédiction tous les 25 échantillons en mouvement.
+- **Vision.** [YOLOv8n](vision/vision.py) repère les objets. [OpenCV](vision/mobile.py) recherche les ouvertures et leurs rebords par contraste et par forme. Le nom de la classe COCO ne détermine pas le sens du virage.
+- **Fusion.** Les [sept entrées](temps_reel/fusion.py) sont les trois signaux visuels (obstacle, ouverture, rebord), les deux distances, le rapprochement et l’indication de terrain prudent. L’arbre trou peut imposer un arrêt avant la fusion.
+
+### Pourquoi le rover s’arrête ou tourne
+
+Le [superviseur](temps_reel/decision.py) fixe la commande de vitesse (PWM) à 155, 95 ou 0. Le [planificateur](temps_reel/steering.py) vérifie ensuite la visibilité et la largeur disponible pour tourner. En virage, une roue reste à zéro et l’autre est limitée à 85. Les deux roues restent à zéro pendant la confirmation.
+
+```mermaid
+flowchart TD
+    A{"Arrêt imposé ?"} -->|Oui| S1["STOP"]
+    A -->|Non| B{"Danger visible ?"}
+    B -->|Oui| C{"Virage confirmé ?"}
+    B -->|Non| D{"Avance autorisée ?"}
+    C -->|Oui| T["GAUCHE ou DROITE"]
+    C -->|Non| S2["STOP"]
+    D -->|Non| S2
+    D -->|Oui| F["AVANCE"]
+    classDef stop fill:#ffe6e3,stroke:#ac4238,color:#72211a
+    class S1,S2 stop
+```
+
+| Situation | Comportement |
+| --- | --- |
+| Urgence, perte d’un capteur, distance avant ≤ 200 mm ou distance au sol ≥ 135 mm | Arrêt immédiat. Après un obstacle frontal, il faut au moins 230 mm pour lever ce blocage. |
+| Image absente ou âgée de plus de 500 ms depuis le décodage | Arrêt. En cas de déconnexion, le [lecteur vidéo](vision/stream.py) réessaie automatiquement et écarte les résultats de l’ancienne connexion. |
+| Ouverture latérale et côté opposé suffisamment dégagé | Virage après trois images distinctes et cohérentes. Un centre incertain ou deux voies impraticables imposent l’arrêt. |
+| Danger central ou ouverture proche du bord inférieur | La marche avant reste verrouillée même si la détection disparaît. Après cinq images dégagées, **C** permet de lever le verrou. |
+| Reprise en ligne droite | Cinq images dégagées sont nécessaires. Après un danger latéral, le passage doit aussi rester libre pendant une seconde. |
+
+La [géométrie simulée](temps_reel/CONTINU.md#commande-simulée) suppose une largeur visible de 700 mm pour un rover de 205 mm de large. Plus le bas de la détection approche du bord inférieur de l’image, plus le planificateur élargit le passage requis, jusqu’à la diagonale du châssis (environ 284 mm). Si les deux côtés sont libres, il privilégie la plus grande marge et conserve le virage précédent lorsque les marges diffèrent de moins de 10 % du champ utile. La caméra ne mesure ni cette largeur ni la profondeur d’une ouverture.
+
+</details>
+
+<details>
+<summary>Environnements Python pour reproduire les expériences</summary>
+
+### Environnements Python
+
+Pour Windows et Python 3.12, créer les environnements nécessaires depuis la racine du dépôt. Les deux premiers lanceurs du banc et du rover reconnaissent automatiquement `.camera-env`. Pour les autres commandes, utiliser le Python de l’environnement choisi.
+
+```bat
+py -3.12 -m venv .camera-env
+.camera-env\Scripts\python -m pip install -r temps_reel/requirements.txt
+
+py -3.12 -m venv .venv-uno
+.venv-uno\Scripts\python -m pip install -r uno/modeles/requirements.txt
+
+py -3.12 -m venv .venv-webots
+.venv-webots\Scripts\python -m pip install -r webots/training/requirements.txt
+```
+
+Le banc utilise NumPy 2.2.6 avec OpenCV 4.12. L’entraînement Uno utilise NumPy 2.3.5, incompatible avec cette version d’OpenCV. Garder ces installations séparées. Pour exécuter le [notebook Webots](webots/training/VibraRover_entrainement_Kaggle.ipynb), sélectionner le noyau de `.venv-webots`. L’entraînement YOLO possède son [propre environnement](vision/PROTOCOLE.md#installation-et-fichiers).
+
+</details>
+
+## Cahier des charges et matériel
+
+- [Cahier des charges final · cinq modèles](docs/VibraRover_Cahier_5_modeles.docx)
+- [Cahier des charges initial · V1](docs/Cahier_des_charges_VibraRover_Arduino_Uno_Damacia_V1.docx)
+- [Fiche matériel](docs/MATERIEL.md) avec la nomenclature, le rôle des pièces et les extensions prévues
+
+Le cahier présente aussi la cible ESP32-S3. Sur le montage actuel, l’Uno commande les moteurs et l’ESP32 transporte les données. Les mesures AVR concernent l’Uno simulé. Pour choisir le bon schéma, consulter le [tableau des montages](docs/MATERIEL.md#quel-montage-utiliser).
+
+## Équipe Damacia · 4IA2
+
+| Membre | Responsabilité |
+| --- | --- |
+| Omar Fkih Hassen | Pilotage du projet et MLOps |
+| Mohamed Seif Eddin Berrich | Système embarqué |
+| Roua Trabelsi | Données |
+| Mohamed Aziz Ayari | Modélisation |
+| Yassine Bouguerra | Simulation et tests |
 
 ## Attributions
 
