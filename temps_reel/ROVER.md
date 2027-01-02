@@ -4,6 +4,8 @@ Le téléphone envoie la vidéo au PC. Le PC calcule la vision, la fusion et les
 
 ## Préparation
 
+Utiliser le brochage ci-dessous pour RoverDrive. Le [comparatif des montages](../docs/MATERIEL.md#quel-montage-utiliser) distingue les deux simulations Wokwi, dont le sonar occupe les broches UART du rover physique.
+
 Couper les piles des moteurs et surélever les deux roues. Conserver le câblage validé. La voie B est la roue gauche, la voie A la roue droite inversée. Le montage n’a pas de retour de vitesse. Les PWM appliqués correspondent aux sorties commandées par l’Uno.
 
 | Module | Broches Uno |
@@ -26,7 +28,7 @@ Cliquer dans la fenêtre VibraRover pour utiliser le clavier ou cliquer sur les 
 
 Le lecteur IP Webcam utilise la longueur de chaque JPEG du flux HTTP `/video`. En cas de coupure ou de trame incomplète, il abandonne l’image et réessaie automatiquement. La colonne `erreur_camera` du journal indique les interruptions. **IMAGE TROP SOMBRE** signifie que des images arrivent mais que la partie basse est trop sombre. Dégager l’objectif et cadrer un sol éclairé. Si le réseau sature en 1080p, essayer 1280 × 720 puis refaire le calibrage avant un essai en mouvement.
 
-Après un danger central, la fenêtre indique **AVANCE VERROUILLEE**. Stabiliser le téléphone et vérifier que la distance avant reste affichée. Le compteur avance sur cinq images distinctes, récentes et dégagées. Une image périmée impose immédiatement l’arrêt. Si elle a déjà été analysée à temps, le compteur peut attendre brièvement l’image suivante, avec un écart maximal de 250 ms entre les images. Une nouvelle image reçue trop tard ou une perte d’écho réinitialise le compteur.
+Même si un arrêt du sonar ou une perte de télémétrie survient en même temps, une image récente signalant un danger central verrouille la marche avant. Après un danger central, la fenêtre indique **AVANCE VERROUILLEE**. Stabiliser le téléphone et vérifier que la distance avant reste affichée. Le compteur avance sur cinq images distinctes, récentes et dégagées. Une image périmée impose immédiatement l’arrêt. Si elle a déjà été analysée à temps, le compteur peut attendre brièvement l’image suivante, avec un écart maximal de 250 ms entre les images. Une nouvelle image reçue trop tard ou une perte d’écho réinitialise le compteur.
 
 À **5/5  C si voie libre**, inspecter la voie puis appuyer sur **C** dans la fenêtre du rover uniquement si le passage est dégagé. Après cinq nouvelles images valides, **VOIE LIBRE** indique une proposition d’avance. En observation, les commandes restent nulles. Si **OUVERTURE / REBORD** persiste, appuyer sur **P** pour enregistrer la vue annotée dans `temps_reel/logs/captures` et examiner la zone encadrée.
 

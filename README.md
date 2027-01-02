@@ -6,8 +6,11 @@ VibraRover est un prototype d’inspection des sols en intérieur développé pa
 
 ## Cahier des charges et matériel
 
-- [Cahier des charges VibraRover V1](docs/Cahier_des_charges_VibraRover_Arduino_Uno_Damacia_V1.docx)
+- [Cahier des charges final · cinq modèles](docs/VibraRover_Cahier_5_modeles.docx)
+- [Cahier des charges initial · V1](docs/Cahier_des_charges_VibraRover_Arduino_Uno_Damacia_V1.docx)
 - [Fiche matériel](docs/MATERIEL.md) avec la nomenclature, le rôle des pièces et les extensions prévues
+
+Le cahier présente aussi la cible ESP32-S3. Sur le montage actuel, l’Uno commande les moteurs et l’ESP32 transporte les données. Les mesures AVR concernent l’Uno simulé. Pour choisir le bon schéma, consulter le [tableau des montages](docs/MATERIEL.md#quel-montage-utiliser).
 
 ## Démarrage rapide
 

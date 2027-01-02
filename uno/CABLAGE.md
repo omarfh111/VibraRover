@@ -1,4 +1,6 @@
-# Câblage Uno R3
+# Câblage Uno R3 · simulation Wokwi avec eye
+
+Ce brochage est celui du sketch VibraRoverUno avec capteur vertical simulé. Pour Damacia V3, utiliser le [projet Wokwi final](damacia/README.md). Pour le rover physique, suivre exclusivement le [guide RoverDrive](../temps_reel/ROVER.md). D4 et D2 y sont réservées à la liaison avec l’ESP32.
 
 | Élément | Arduino / alimentation |
 |---|---|
