@@ -2,6 +2,7 @@
   <img src="docs/assets/vibrarover.svg" width="920" alt="VibraRover · Inspection des sols et évitement d’obstacles">
 </p>
 <p align="center">
+  <a href="https://youtu.be/khXliIWYB0U"><img alt="Voir la démo de VibraRover sur YouTube" src="https://img.shields.io/badge/YouTube-D%C3%A9mo-FF0000?logo=youtube&amp;logoColor=white"></a>
   <a href="https://github.com/omarfh111/VibraRover/actions/workflows/ci.yml"><img alt="Tests GitHub Actions" src="https://github.com/omarfh111/VibraRover/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="#démarrage-rapide"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&amp;logoColor=white"></a>
   <a href="temps_reel/ROVER.md"><img alt="Arduino Uno et ESP32" src="https://img.shields.io/badge/Uno-ESP32-008C95?logo=arduino&amp;logoColor=white"></a>
@@ -68,8 +69,7 @@ Si l’export de l’équipe est absent, le premier lancement caméra récupère
 
 **Essai sur piste réalisé par Damacia.** Avec le téléphone fixé sur le châssis, l’équipe a testé la mise en mouvement, le contournement d’obstacles et la coupure de la commande à **25 cm**. Ce seuil désigne la distance lue par le sonar au déclenchement. La distance parcourue ensuite par inertie reste à mesurer.
 
-> 🎬 **Vidéo de démonstration** · Essai sur piste filmé par l’équipe. Lien à venir.
-<!-- Remplacer cette ligne par le lien de la vidéo après publication. -->
+> 🎬 **[Voir la démonstration sur YouTube](https://youtu.be/khXliIWYB0U)** · Essai sur piste filmé par l’équipe Damacia.
 
 ```mermaid
 flowchart LR
