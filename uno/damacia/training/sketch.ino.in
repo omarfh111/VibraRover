@@ -1,0 +1,345 @@
+#include <Arduino.h>
+#include <Wire.h>
+#include <util/atomic.h>
+#include "vibra_features.h"
+#include "model.h"
+#include "obstacle_model.h"
+// This switch is set only in the generated Wokwi paste tab.
+#define VR_WOKWI 0
+#if VR_WOKWI
+#include "hole_model.h"
+#include "fusion_model.h"
+#endif
+
+constexpr uint8_t ECHO=2, TRIG=4, PWMA=5, PWMB=6;
+constexpr uint8_t AIN1=7, AIN2=8, BIN1=9, BIN2=10, STBY=12, LED=LED_BUILTIN;
+constexpr uint8_t MPU=0x68, SLOW=95, NORMAL=155;
+constexpr uint16_t STOP_MM=200, RESUME_MM=230;
+constexpr uint32_t SAMPLE_US=10000UL, TRIG_US=60000UL, ECHO_TIMEOUT_US=30000UL;
+
+enum Status : uint8_t { IMU_FAULT, ECHO_FAULT, OBSTACLE, DRIVE, HOLE_TEST, CHECK_TEST };
+vr::Windows windows;
+uint8_t terrain=vr::AUTRE, pwm=0, forcePwm=0;
+bool rawLog=false, imuReady=false, rangeValid=false, blocked=true;
+uint16_t rangeMm=0, inferUs=0, sampleToPwmUs=0;
+uint32_t sampleAt=0, lastSample=0, reportAt=0, imuTryAt=0;
+
+enum EchoState : uint8_t { IDLE, RISE, FALL, DONE };
+volatile uint8_t echoState=IDLE;
+volatile uint32_t echoRise=0, echoWidth=0;
+bool pingSent=false;
+uint32_t pingAt=0;
+
+bool writeReg(uint8_t reg, uint8_t value) {
+  Wire.beginTransmission(MPU);
+  Wire.write(reg);
+  Wire.write(value);
+  return Wire.endTransmission()==0;
+}
+
+bool readRegs(uint8_t reg, uint8_t *data, uint8_t n) {
+  Wire.beginTransmission(MPU);
+  Wire.write(reg);
+  if (Wire.endTransmission(false)!=0 || Wire.requestFrom(MPU,n)!=n) return false;
+  for (uint8_t i=0;i<n;i++) data[i]=(uint8_t)Wire.read();
+  return !Wire.getWireTimeoutFlag();
+}
+
+bool startImu() {
+  Wire.clearWireTimeoutFlag();
+  uint8_t id;
+  // +/-2 g, DLPF=3 (1 kHz internal), sample divider 9 -> 100 Hz.
+  return writeReg(0x6b,0x01) && readRegs(0x75,&id,1) && id==0x68 &&
+         writeReg(0x1a,0x03) && writeReg(0x19,9) && writeReg(0x1c,0);
+}
+
+bool readImu(int16_t sample[3]) {
+  uint8_t bytes[6];
+  if (!readRegs(0x3b,bytes,6)) return false;
+  for (uint8_t i=0;i<3;i++) sample[i]=(int16_t)(((uint16_t)bytes[2*i]<<8)|bytes[2*i+1]);
+  return true;
+}
+
+void onEcho() {
+  const uint32_t t=micros();
+  if (digitalRead(ECHO)) {
+    if (echoState==RISE) { echoRise=t; echoState=FALL; }
+  } else if (echoState==FALL) {
+    echoWidth=t-echoRise;
+    echoState=DONE;
+  }
+}
+
+uint16_t historyMm[5];
+uint8_t headMm=0, countMm=0;
+bool caution=false, reportModel=false;
+uint32_t reportId=0;
+int8_t reportHint=-1;
+#if VR_WOKWI
+uint8_t reportVision=255;
+uint16_t reportGround=0;
+#endif
+void rememberEcho() {
+  if (!rangeValid) {
+    countMm=headMm=0;
+    caution=false;
+    return;
+  }
+  historyMm[headMm]=rangeMm;
+  headMm=(headMm+1)%5;
+  if(countMm<5) ++countMm;
+  // Five real pings, ~240 ms from first to last. Warm-up uses a distance rule.
+  caution=countMm<5 ? rangeMm<=350 :
+    obstacle::shouldSlow(rangeMm,(int16_t)historyMm[headMm]-(int16_t)rangeMm);
+}
+
+#if VR_WOKWI
+// Manual input vectors only. No physical depth or camera is implied.
+bool simHole=false,simDepth=false,simCamera=false;
+uint8_t simKinds=0,simAction=0;
+uint16_t testGround=0;
+void replayDepth(uint16_t last) {
+  const uint16_t samples[3]={75,75,last};
+  simDepth=true;
+  testGround=samples[2];
+  simHole=hole::possible(samples[2],(int16_t)samples[2]-samples[0]) || samples[2]>=135;
+}
+uint8_t visionTest() {
+  if (!simCamera) return 0;
+  uint16_t x[7]={uint16_t(simKinds&1),uint16_t((simKinds>>1)&1),uint16_t((simKinds>>2)&1),
+      rangeMm,testGround,uint16_t(caution),uint16_t(terrain!=vr::LISSE)};
+  if (simDepth) return fusion::predict(x);
+  // Both branches of the only ground split. Neither value is a measurement.
+  x[4]=102; uint8_t lo=fusion::predict(x);
+  x[4]=103; uint8_t hi=fusion::predict(x);
+  return lo>hi ? lo : hi;
+}
+#endif
+
+void rangeService(uint32_t now) {
+  uint32_t pulse=0;
+  bool updated=false;
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    if (echoState==DONE) {
+      pulse=echoWidth;
+      updated=true;
+      echoState=IDLE;
+    } else if (echoState!=IDLE && now-pingAt>=ECHO_TIMEOUT_US) {
+      updated=true;
+      echoState=IDLE;
+    }
+  }
+  if (updated) {
+    rangeValid=pulse>=95 && pulse<=24000UL;
+    // Divide without rounding up at the stop boundary (20 cm = 1160 us).
+    rangeMm=rangeValid ? (uint16_t)(pulse*10UL/58UL) : 0;
+    // micros() on Uno has 4 us resolution. Give the 20 cm boundary one tick.
+    if (!rangeValid || pulse<=STOP_MM*58UL/10UL+4UL) blocked=true;
+    else if (rangeMm>=RESUME_MM) blocked=false;
+    rememberEcho();
+  }
+  if (!pingSent || now-pingAt>=TRIG_US) {
+    pingSent=true;
+    pingAt=now;
+    if (digitalRead(ECHO)) {
+      rangeValid=false;
+      rangeMm=0;
+      blocked=true;
+      rememberEcho();
+    } else {
+      ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { echoState=RISE; }
+      digitalWrite(TRIG,HIGH);
+      delayMicroseconds(12);
+      digitalWrite(TRIG,LOW);
+    }
+  }
+}
+
+void setDrive(uint8_t next) {
+  if (pwm==next) return;
+  if (!next) digitalWrite(STBY,LOW);
+  analogWrite(PWMA,next);
+  analogWrite(PWMB,next);
+  if (next) digitalWrite(STBY,HIGH);
+  pwm=next;
+}
+
+void statusName(uint8_t s) {
+  switch (s) {
+    case IMU_FAULT: Serial.print(F("IMU")); break;
+    case ECHO_FAULT: Serial.print(F("ECHO")); break;
+    case OBSTACLE: Serial.print(F("OBSTACLE")); break;
+#if VR_WOKWI
+    case HOLE_TEST: Serial.print(F("TROU")); break;
+    case CHECK_TEST: Serial.print(F("VERIF")); break;
+#endif
+    default: Serial.print(F("ROULE")); break;
+  }
+}
+
+void terrainName(uint8_t c) {
+  switch (c) {
+    case vr::LISSE: Serial.print(F("LISSE")); break;
+    case vr::RUGUEUX: Serial.print(F("RUGUEUX")); break;
+    case vr::SOUPLE: Serial.print(F("SOUPLE")); break;
+    default: Serial.print(F("AUTRE")); break;
+  }
+}
+
+void printStatus(uint32_t now, uint8_t state) {
+  // Keep room in the AVR's 64-byte serial ring. Never queue raw and status lines together.
+  if (Serial.availableForWrite()<60) return;
+  Serial.print(F("S,"));
+  Serial.print(now);
+  Serial.write(',');
+  terrainName(terrain);
+  Serial.write(','); Serial.print(pwm);
+  Serial.write(','); Serial.print(rangeMm);
+  Serial.write(','); Serial.print(inferUs);
+  Serial.write(','); Serial.print(sampleToPwmUs);
+  Serial.write(','); statusName(state);
+  Serial.println();
+  reportId=now;
+  reportHint=!rangeValid ? -1 : caution ? 1 : 0;
+#if VR_WOKWI
+  reportGround=simDepth ? testGround : 0;
+  reportVision=simCamera ? simAction : 255;
+#endif
+  reportModel=true;
+}
+
+// Separate model message keeps every S and R field compatible with V2.
+void sendModel() {
+  if (!reportModel || Serial.availableForWrite()<62) return;
+  reportModel=false;
+  Serial.print(F("M,")); Serial.print(reportId);
+  Serial.print(reportHint<0 ? F(",NA") : reportHint==1 ? F(",APPROCHE") : F(",STABLE"));
+#if VR_WOKWI
+  if (reportGround) {
+    Serial.print(F(",SIM_SOL=")); Serial.print(reportGround);
+  }
+  if (reportVision!=255) {
+    Serial.print(reportVision==2 ? F(",SIM_FUS=VERIFIER") :
+                 reportVision==1 ? F(",SIM_FUS=RALENTIR") : F(",SIM_FUS=AVANCER"));
+  }
+#endif
+  Serial.println();
+}
+
+void printRaw(uint32_t now, const int16_t sample[3],uint8_t applied) {
+  if (Serial.availableForWrite()<42) return;
+  Serial.print(F("R,")); Serial.print(now);
+  for (uint8_t i=0;i<3;i++) { Serial.write(','); Serial.print(sample[i]); }
+  Serial.write(','); Serial.println(applied);
+}
+
+void serialCommands() {
+  if (!Serial.available()) return;
+  switch (Serial.read()) {
+    case 'r': rawLog=!rawLog; break;
+    case '1': forcePwm=SLOW; break;
+    case '2': forcePwm=NORMAL; break;
+    case 'a': forcePwm=0; break;
+#if VR_WOKWI
+    case 'h': replayDepth(115); break;
+    case 'g': replayDepth(75); break;
+    case 'v': simCamera=true; simKinds=1; break;
+    case 'j': simCamera=true; simKinds=2; break;
+    case 'k': simCamera=true; simKinds=4; break;
+    case 'n': simCamera=true; simKinds=0; break;
+    case 'c': simDepth=simHole=simCamera=false; testGround=simKinds=simAction=0; break;
+#endif
+  }
+}
+
+void setup() {
+  const uint8_t outputs[]={TRIG,PWMA,PWMB,AIN1,AIN2,BIN1,BIN2,STBY,LED};
+  for (uint8_t i=0;i<sizeof(outputs);i++) {
+    pinMode(outputs[i],OUTPUT);
+    digitalWrite(outputs[i],LOW);
+  }
+  digitalWrite(AIN1,HIGH);
+  digitalWrite(BIN1,HIGH);
+  pinMode(ECHO,INPUT);
+  attachInterrupt(digitalPinToInterrupt(ECHO),onEcho,CHANGE);
+  Serial.begin(115200);
+  Serial.println(F("VibraRover | Arduino Uno | " VR_MODEL_VERSION));
+  Serial.println(F("S,t_us,sol,pwm,mm,infer_us,ech_to_pwm_us,etat"));
+  Wire.begin();
+  Wire.setClock(400000UL);
+  Wire.setWireTimeout(2400UL,true);
+  imuReady=startImu();
+  windows.reset();
+  sampleAt=imuTryAt=micros();
+}
+
+void loop() {
+  sendModel();
+  serialCommands();
+  uint32_t now=micros();
+  rangeService(now);
+
+  if (!imuReady && now-imuTryAt>=250000UL) {
+    imuTryAt=now;
+    imuReady=startImu();
+    windows.reset();
+    terrain=vr::AUTRE;
+  }
+  // Hazard handling is updated even between IMU samples and always overrides PWM.
+  uint8_t state=!imuReady ? IMU_FAULT : !rangeValid ? ECHO_FAULT : blocked ? OBSTACLE : DRIVE;
+#if VR_WOKWI
+  simAction=visionTest();
+  if (state==DRIVE && simHole) state=HOLE_TEST;
+  if (state==DRIVE && simAction==2) state=CHECK_TEST;
+#endif
+  if (state!=DRIVE) {
+    setDrive(0);
+    windows.reset();
+    terrain=vr::AUTRE;
+  }
+  bool completed=false;
+  if ((int32_t)(now-sampleAt)>=0) {
+    if (lastSample && now-lastSample>15000UL) {
+      windows.reset();
+      terrain=vr::AUTRE;
+      sampleAt=now;
+    }
+    sampleAt+=SAMPLE_US;
+    if ((int32_t)(now-sampleAt)>=0) sampleAt=now+SAMPLE_US;
+    lastSample=now;
+    if (imuReady) {
+      int16_t sample[3];
+      const uint8_t applied=pwm;
+      if (!readImu(sample)) {
+        imuReady=false;
+        state=IMU_FAULT;
+        imuTryAt=now;
+        windows.reset();
+        terrain=vr::AUTRE;
+        setDrive(0);
+      } else if (state==DRIVE) {
+        uint16_t f[vr::INPUTS];
+        if (applied && windows.push(sample,applied,f)) {
+          const uint32_t start=micros();
+          terrain=vr::predict(f);
+          inferUs=(uint16_t)(micros()-start);
+          completed=true;
+        }
+        if (rawLog && applied) printRaw(now,sample,applied);
+      }
+    }
+  }
+  if (state==DRIVE) {
+    bool limit=caution;
+#if VR_WOKWI
+    limit=limit || simAction==1;
+#endif
+    setDrive(limit ? SLOW : forcePwm ? forcePwm : terrain==vr::LISSE ? NORMAL : SLOW);
+  } else setDrive(0);
+  digitalWrite(LED,state==DRIVE && terrain==vr::RUGUEUX);
+  if (completed) sampleToPwmUs=(uint16_t)(micros()-now);
+  if (completed || now-reportAt>=250000UL) {
+    if (!rawLog || state!=DRIVE) printStatus(now,state);
+    reportAt=now;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Adaptateur UART + DevKitC WROOM-32E (moniteur RX2, sans radio)",
+  "author": "VibraRover",
+  "pins": [
+    "HV",
+    "GND",
+    "TX5",
+    "",
+    "",
+    "USB2"
+  ],
+  "display": {
+    "width": 212,
+    "height": 100
+  }
+}

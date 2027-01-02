@@ -60,6 +60,7 @@ Le [mode continu](temps_reel/CONTINU.md) produit un journal CSV et un instantan�
 | Environnement | Ce que l’on peut vérifier | Point d’entrée |
 | --- | --- | --- |
 | [Banc PC](temps_reel/README.md) | Scénario fixe en ligne droite ou évitement en mode continu | [Simulateur](temps_reel/simuler.py) |
+| [Wokwi final · Damacia V3](uno/damacia/README.md) | Quatre composants personnalisés, tests de trou et de fusion par commandes série | [Uno](uno/damacia/wokwi) · [ESP32 indépendant](uno/damacia/wokwi-esp32) |
 | [Arduino Uno et Wokwi](uno/README.md) | Trois arbres de décision, ralentissement et arrêt en ligne droite sans caméra | [Montage Wokwi](uno/wokwi) · [Entraînement](uno/modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) |
 | [Webots](webots/README.md) | Navigation 3D et retour sur la piste avec un classifieur de terrain TFLite distinct | [Lanceur Windows](webots/Demarrer_Webots.cmd) · [Entraînement](webots/training/VibraRover_entrainement_Kaggle.ipynb) |
 | [Vision sur PC](vision/README.md) | Détection sur images et vidéo, comparaison des détecteurs | [Application](vision/vibra_rover.py) · [Notebook](vision/Validation_VibraRover.ipynb) |

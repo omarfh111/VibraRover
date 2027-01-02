@@ -1,0 +1,16 @@
+{
+  "name": "4 x AA + batterie USB double (alimentations logiques)",
+  "author": "VibraRover",
+  "pins": [
+    "USB2",
+    "GND",
+    "VM",
+    "",
+    "",
+    ""
+  ],
+  "display": {
+    "width": 188,
+    "height": 94
+  }
+}

@@ -1,4 +1,6 @@
-# VibraRover · Wokwi Arduino Uno à trois modèles
+# VibraRover · Wokwi Arduino Uno à trois modèles (variante eye)
+
+**Pour la soutenance, ouvrir [Damacia V3, montage Wokwi final](damacia/README.md).** Les instructions ci-dessous concernent uniquement la variante avec capteur vertical simulé.
 
 Le banc Arduino Uno R3 combine trois arbres de décision. Le MPU‑6050 mesure les vibrations, le HC‑SR04 surveille la distance avant et le VL53L0X simulé regarde vers le sol. Voir le [câblage](CABLAGE.md) pour les limites de la simulation et le [protocole](protocol/PROCEDURE.md) pour les essais physiques.
 
