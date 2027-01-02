@@ -126,8 +126,11 @@ class ModelTests(unittest.TestCase):
             interpreter_class()
         except RuntimeError:
             self.skipTest("Optional TFLite runtime not installed.")
-        directory = ROOT / "simulation/model"
-        model = Int8Model(directory)
+        for directory in (ROOT / "simulation/model", ROOT / "validation/v0"):
+            with self.subTest(export=directory.name):
+                self.check_export(Int8Model(directory), directory)
+
+    def check_export(self, model, directory):
         vectors = json.loads((directory / "golden_vectors.json").read_text())
         self.assertEqual({entry["true_label"] for entry in vectors}, set(CLASSES))
         for entry in vectors:

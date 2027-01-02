@@ -1,0 +1,8 @@
+t_s,surface_simulee,classe_decision,etat,vitesse_rad_s,led,obstacle_m,x_estime_m,y_estime_m,x_webots_m,mode
+0.01,lisse,init,INIT FENETRE,2.8,0,0.800,0.000,0.000,-1.940,int8
+0.50,lisse,lisse,VITESSE NORMALE,5.5,0,0.800,0.052,0.000,-1.889,int8
+4.20,rugueux,souple,VITESSE REDUITE,2.8,0,0.800,0.825,0.000,-1.116,int8
+4.60,rugueux,rugueux,VITESSE REDUITE,2.8,1,0.800,0.868,0.000,-1.073,int8
+11.10,souple,souple,VITESSE REDUITE,2.8,0,0.800,1.559,0.000,-0.382,int8
+19.80,rugueux,rugueux,VITESSE REDUITE,2.8,1,0.800,2.485,0.000,0.544,int8
+26.67,rugueux,rugueux,ARRET OBSTACLE,0.0,1,0.179,3.216,-0.000,1.275,int8

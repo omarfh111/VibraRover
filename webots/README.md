@@ -2,6 +2,8 @@
 
 Version finale de la simulation. Le rover traverse des sols lisses, rugueux et souples, signale les zones rugueuses, puis contourne un obstacle ou un trou et reprend sa route. Le notebook et Webots utilisent le même calcul de caractéristiques.
 
+[Essais historiques V0](validation/v0/README.md) · Arrêt frontal et contournement d’un trou, avec journaux et capture.
+
 ## Démarrage rapide
 
 Sous Windows, lancer [Demarrer_Webots.cmd](Demarrer_Webots.cmd) après avoir installé Webots. Il ouvre le parcours à six blocs en mode temps réel. Si Webots est installé dans un dossier personnalisé, renseigner `WEBOTS_HOME`. Le [banc PC](../temps_reel/README.md) permet aussi de rejouer la fusion caméra/capteurs et les arbres Uno dans Anaconda.

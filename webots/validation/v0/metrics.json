@@ -1,0 +1,45 @@
+{
+  "data_origin": "synthetic",
+  "model": "baseline_logistique",
+  "parameters": 44,
+  "model_bytes": 1136,
+  "validation_macro_f1": {
+    "baseline_logistique": 1.0,
+    "mlp_16": 1.0
+  },
+  "test_macro_f1_float": 1.0,
+  "test_macro_f1_int8": 1.0,
+  "test_macro_f1_drop_float_to_int8": 0.0,
+  "test_float_int8_class_agreement": 1.0,
+  "o1_target": 0.85,
+  "o1_on_this_test": null,
+  "partitions": [
+    {
+      "partition": "train",
+      "passages": 38,
+      "fenêtres": 760,
+      "lisse": 180,
+      "rugueux": 180,
+      "souple": 200,
+      "autre": 200
+    },
+    {
+      "partition": "validation",
+      "passages": 13,
+      "fenêtres": 260,
+      "lisse": 60,
+      "rugueux": 80,
+      "souple": 60,
+      "autre": 60
+    },
+    {
+      "partition": "test",
+      "passages": 13,
+      "fenêtres": 260,
+      "lisse": 80,
+      "rugueux": 60,
+      "souple": 60,
+      "autre": 60
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "model_name": "baseline_logistique",
+  "data_origin": "synthetic",
+  "classes": [
+    "lisse",
+    "rugueux",
+    "souple",
+    "autre"
+  ],
+  "feature_names": [
+    "ax_std",
+    "ax_amplitude",
+    "ax_mean_abs_delta",
+    "ay_std",
+    "ay_amplitude",
+    "ay_mean_abs_delta",
+    "az_std",
+    "az_amplitude",
+    "az_mean_abs_delta",
+    "wheel_speed_mean_mps"
+  ],
+  "sample_hz": 100,
+  "window_samples": 50,
+  "stride_samples": 10,
+  "normalization": {
+    "mean": [
+      0.151047483086586,
+      0.7020556926727295,
+      0.13478334248065948,
+      0.11296583712100983,
+      0.5164955854415894,
+      0.10255979001522064,
+      0.23549282550811768,
+      1.069307804107666,
+      0.21990077197551727,
+      0.16835753619670868
+    ],
+    "scale": [
+      0.10533323884010315,
+      0.5457864999771118,
+      0.08973633497953415,
+      0.07553047686815262,
+      0.38307857513427734,
+      0.06769219040870667,
+      0.116001196205616,
+      0.5477188229560852,
+      0.12813164293766022,
+      0.0456959530711174
+    ]
+  },
+  "input": {
+    "dtype": "int8",
+    "scale": 0.02138683758676052,
+    "zero_point": -38
+  },
+  "output": {
+    "dtype": "int8",
+    "scale": 0.21293039619922638,
+    "zero_point": 27
+  }
+}
