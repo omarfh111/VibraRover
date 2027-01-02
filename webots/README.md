@@ -12,6 +12,20 @@ Depuis le dossier `webots/` du projet complet, ouvrir [VibraRover_Six_Blocs.wbt]
 
 Au démarrage, `simulation/mode.txt` est réglé sur `auto`. Le projet lance le modèle INT8 fourni si NumPy et un interpréteur compatible sont installés dans le Python de Webots. À défaut, le bandeau affiche **MODE DEMO AUTO** et le parcours fonctionne avec les classes de sol simulées. `int8` force le modèle, et `demo` force la démo sans dépendance supplémentaire.
 
+## Mesures du notebook exécuté
+
+La section 4 du [notebook](training/VibraRover_entrainement_Kaggle.ipynb) compare les mêmes 260 fenêtres synthétiques de test, séparées par passage. La règle utilise deux écarts-types. Les deux exports TFLite proviennent du même modèle logistique.
+
+| Méthode | Exactitude | F1 macro | Fichier | Médiane CPU | p95 CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Règles | 96,15 % | 0,958 | — | — | — |
+| TFLite float32 | 100 % | 1,000 | 1 004 o | 0,5 µs | 0,6 µs |
+| TFLite int8 | 100 % | 1,000 | 1 136 o | 0,5 µs | 0,5 µs |
+
+Sur ce petit modèle, le fichier int8 occupe 132 octets de plus et la médiane reste identique. Mesures locales sur un thread CPU, 20 appels de préchauffage et 2 600 appels chronométrés par modèle, hors traitement des entrées et sorties. La taille du fichier ne mesure pas la RAM. Ces résultats ne valident ni les sols réels ni la latence de l’Uno.
+
+Pour reproduire le calcul localement, utiliser Python 3.12 dans un environnement séparé avec [les dépendances du notebook](training/requirements.txt). Ouvrir le notebook avec ce noyau et exécuter toutes les cellules. Les fichiers produits sont dans `vibrarover_exports/synthetic/` à côté du notebook.
+
 ## 1. Entraîner dans Kaggle
 
 1. Importer [le notebook](training/VibraRover_entrainement_Kaggle.ipynb) dans Kaggle.

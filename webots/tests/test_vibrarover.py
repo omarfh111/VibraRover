@@ -15,7 +15,7 @@ from rover_logic import Odometry, WHEEL_RADIUS_M, terrain_speed
 class ContractTests(unittest.TestCase):
     def test_notebook_uses_the_same_code(self):
         contract = (ROOT / "simulation/controllers/vibrarover/contract.py").read_text()
-        nb = json.loads((ROOT / "training/VibraRover_entrainement_Kaggle.ipynb").read_text())
+        nb = json.loads((ROOT / "training/VibraRover_entrainement_Kaggle.ipynb").read_text(encoding="utf-8"))
         self.assertTrue(any("".join(cell["source"]).rstrip() == contract.rstrip() for cell in nb["cells"]))
 
     def test_constant_window(self):
