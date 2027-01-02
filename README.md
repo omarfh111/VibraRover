@@ -158,6 +158,10 @@ python -m unittest discover -s webots/tests
 
 Le [test du parcours complet](temps_reel/test_banc.py) vérifie les décisions, leur origine et les arrêts. Les [tests de pilotage](temps_reel/test_steering.py) et les [tests d’intégration](temps_reel/test_live.py) couvrent les virages symétriques, les occultations, les pertes de flux et les arrêts prioritaires.
 
+### Contrôles automatiques
+
+Les deux tâches [GitHub Actions](.github/workflows/ci.yml) lancent les tests de simulation sans interface, vérifient le trajet Webots enregistré, régénèrent les sketches Wokwi et comparent les prédictions C++ aux références. Les tests qui demandent les poids YOLO ou un interpréteur TFLite restent locaux. La CI ne télécharge aucun poids et ne démarre aucun simulateur graphique.
+
 ### Validation complète avant la démo
 
 Le banc fixe fonctionne hors ligne après installation. Pour tester les cinq modèles, préparer aussi le fichier ONNX avant la séance. Avec l’archive Damacia décompressée, copier `Damacia/PC/vision/models/yolov8n.onnx` dans `vision/models/`. Les poids restent locaux. La somme SHA-256 de cet export est `4b051700337c82cae0c49e2c4011ab58f5172d64f4216fbcc8dc326892d31ca1`. Un nouvel export peut avoir une empreinte différente.
