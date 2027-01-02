@@ -129,7 +129,7 @@ if (wifi) {
   key('E'); run(100,false);
   key('H'); run(190,true);
   full(false,true);
-  front=150; run(140,false);
+  front=22; run(140,false);
   key('K'); run(100,false);
   front=700; run(450,false);
   key('K'); run(190,true);
@@ -208,7 +208,7 @@ if (sensors) {
   assert.ok(lines.includes('Front mm=0 MANUAL NO ECHO'));
   send('F\n'); run(100,false);
   send('U\n'); run(100,true);
-  front=230; send('T\n'); run(110,false);
+  front=22; send('T\n'); run(110,false);
   front=0; run(400,false);
   send('U\n'); run(100,false);
   front=700; run(400,false);
@@ -222,7 +222,7 @@ if (sensors) {
   send('F\n'); run(180,true); wheels(160,160);
   send('F\n'); run(845,false);
   send('F\n'); run(90,true);
-  front=240; run(120,false);
+  front=22; run(120,false);
   send('F\n'); run(120,false);
   front=270; run(400,false);
   send('F\n'); run(120,false);
@@ -267,7 +267,7 @@ if (sensors) {
   assert.ok(!recovery.includes('SONAR 0 0 HIGH'));
   assert.ok(pingTimes.length>=4);
   for(let i=1;i<pingTimes.length;i++) assert.ok(pingTimes[i]-pingTimes[i-1]>=185);
-  front=200;
+  front=22;
   for(let i=0;i<4;i++) sendLaterHeartbeat(i);
   function sendLaterHeartbeat(i) {
     later(1000+i*80*16000,()=>usb.writeByte(84));
@@ -318,8 +318,12 @@ if(tof) {
   ground=75; command=0; run(350,false);
   command=105; run(200,true);
 }
-front=170; run(130,false);
-front=600; run(350,false); // nonzero commands alone cannot clear latch
+front=32; run(130,true); // Above the cutoff, even though closer than the restart threshold.
+front=22; run(130,false);
+assert.ok(last[2]+256*last[3] > 0 && last[2]+256*last[3] <= 25);
+front=270; command=0; run(350,false);
+assert.equal(last[7]&8,0); // Three echoes below 300 mm cannot release the stop.
+front=600; command=105; run(350,false); // nonzero commands alone cannot clear latch
 command=0; run(100,false);
 command=100; run(150,true);
 drop=true; run(160,false);

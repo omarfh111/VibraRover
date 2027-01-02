@@ -25,7 +25,7 @@ def button_key(x, y):
     return None
 
 STOP_HINTS = {
-    "OBSTACLE <= 25 CM": "Degager le sonar : 3 mesures a 30 cm ou plus",
+    "OBSTACLE <= 25 MM": "Degager le sonar : 3 mesures a 300 mm ou plus",
     "ECHO PERDU": "Sonar : verifier la cible et son orientation",
     "ATTENTE CAMERA": "Verifier IP Webcam et le Wi-Fi",
     "CENTRE INCERTAIN": "Cadrer le sol et verifier l'eclairage",
@@ -155,7 +155,7 @@ def render(controller, row, obs=None, preview=None):
     if real:
         hint = STOP_HINTS.get(motion.reason)
         if motion.reason == "ATTENTE SECURITE UNO":
-            hint = ("Sonar : 3 echos >= 30 cm requis" if not row.get("pret_uno")
+            hint = ("Sonar : 3 echos >= 300 mm requis" if not row.get("pret_uno")
                     else "Uno : attente acquittement PWM 0")
         if not hint and obs and obs.dark:
             hint = STOP_HINTS["IMAGE TROP SOMBRE"]

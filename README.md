@@ -67,7 +67,9 @@ Si l’export de l’équipe est absent, le premier lancement caméra récupère
 
 ## Rover physique
 
-**Essai sur piste réalisé par Damacia.** Avec le téléphone fixé sur le châssis, l’équipe a testé la mise en mouvement, le contournement d’obstacles et la coupure de la commande à **25 cm**. Ce seuil désigne la distance lue par le sonar au déclenchement. La distance parcourue ensuite par inertie reste à mesurer.
+**Essai sur piste réalisé par Damacia.** Avec le téléphone fixé sur le châssis, l’équipe a testé le déplacement du rover et le contournement d’obstacles.
+
+**Coupure à 25 mm.** L’Uno et le PC coupent la traction dès que le sonar indique **25 mm ou moins** ou que l’écho disparaît. Les [tests du PC](temps_reel/test_rover.py) et l’[émulation de l’Uno](uno/tests/test_drive.cjs) vérifient cette logique. Le rover peut encore avancer par inertie après la coupure. Avant de rouler, [contrôlez le déclenchement roues surélevées](temps_reel/ROVER.md).
 
 > 🎬 **[Voir la démonstration sur YouTube](https://youtu.be/khXliIWYB0U)** · Essai sur piste filmé par l’équipe Damacia.
 
@@ -199,7 +201,7 @@ Comparer les scores uniquement pour une même tâche et un même jeu de test. La
 | Image inversée, sombre ou périmée | Appuyez sur **V**, éclairez le sol, essayez 1280 × 720 puis refaites le [calibrage](vision/CALIBRAGE.md). L’âge affiché commence au décodage sur le PC et exclut le délai réseau. |
 | Port COM absent ou occupé | Pour téléverser les firmwares, utilisez un câble USB de données. Sélectionnez la bonne carte et son port dans l’IDE Arduino. Fermez les autres moniteurs série. Aucun port COM n’est requis en simulation. |
 | ATTENTE ESP / UNO | Vérifiez l’IPv4, le réseau 2,4 GHz de l’ESP32, la clé de 32 caractères hexadécimaux et le moniteur à 115200 bauds. Si `link=WAIT` persiste, contrôlez la [liaison UART](temps_reel/ROVER.md). Gardez la clé privée hors des captures et du dépôt. |
-| Les moteurs restent à zéro | En observation, c’est normal. Sur le rover, un écho perdu ou une mesure ≤ 25 cm coupe la commande. Il faut trois échos consécutifs ≥ 30 cm pour lever ce blocage. Le banc utilise 20 et 23 cm. **R** lève l’urgence sans autoriser la traction. Après disparition du danger, vérifiez la voie avant **C**. |
+| Les moteurs restent à zéro | En observation, c’est normal. Sur le rover, un écho perdu ou une mesure ≤ 25 mm coupe la commande. Il faut trois échos consécutifs ≥ 300 mm pour lever ce blocage. Le banc utilise 20 et 23 cm. **R** lève l’urgence sans autoriser la traction. Après disparition du danger, vérifiez la voie avant **C**. |
 | Webots introuvable ou « MODE DEMO AUTO » | Installez [Webots](webots/README.md), ajoutez son exécutable au PATH ou définissez `WEBOTS_HOME`. Pour le mode INT8, installez l’interpréteur TFLite dans le Python utilisé par Webots. |
 
 En cas de problème, joignez la sortie de `python run.py --check` après avoir masqué les chemins personnels. Conservez les captures de la caméra en local.
@@ -297,6 +299,7 @@ Le banc utilise NumPy 2.2.6 avec OpenCV 4.12. L’entraînement Uno utilise NumP
 
 ## Cahier des charges et matériel
 
+- [Rapport technique · PDF](docs/VibraRover_Rapport.pdf)
 - [Cahier des charges final · cinq modèles](docs/VibraRover_Cahier_5_modeles.docx)
 - [Cahier des charges initial · V1](docs/Cahier_des_charges_VibraRover_Arduino_Uno_Damacia_V1.docx)
 - [Fiche matériel](docs/MATERIEL.md) avec la nomenclature, le rôle des pièces et les extensions prévues

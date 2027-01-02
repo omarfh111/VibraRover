@@ -164,8 +164,8 @@ class PhysicalTests(unittest.TestCase):
         obs = analyse(MobileDetector(), Frame(1, 1, .1, self.image))
         self.assertTrue(obs.dark)
         self.assertEqual(self.r.step(.15, 1, obs).reason, "IMAGE TROP SOMBRE")
-        self.link.read.return_value = replace(GOOD, front=171)
-        self.assertEqual(self.r.step(.16, 1, obs).reason, "OBSTACLE <= 25 CM")
+        self.link.read.return_value = replace(GOOD, front=25)
+        self.assertEqual(self.r.step(.16, 1, obs).reason, "OBSTACLE <= 25 MM")
         self.assertEqual(self.r.sent, (0, 0))
         self.assertFalse(self.r.confirm(.17))
 
@@ -217,8 +217,20 @@ class PhysicalTests(unittest.TestCase):
         self.step(38)
         self.assertEqual(self.r.sent, (0, 0))
 
+    def test_front_cutoff_mm(self):
+        self.start()
+        self.link.read.return_value = replace(GOOD, front=26)
+        self.assertNotEqual(self.step(9).reason, "OBSTACLE <= 25 MM")
+        for tick, distance in enumerate((25, 24, 20, 0), 10):
+            with self.subTest(distance=distance):
+                self.link.read.return_value = replace(GOOD, front=distance)
+                expected = "OBSTACLE <= 25 MM" if distance else "ECHO PERDU"
+                self.assertEqual(self.step(tick).reason, expected)
+                self.assertEqual(self.r.sent, (0, 0))
+                self.assertFalse(self.r.until)
+
     def test_safety_veto_and_no_restart(self):
-        for sample in (None, replace(GOOD, front=0), replace(GOOD, front=250),
+        for sample in (None, replace(GOOD, front=0), replace(GOOD, front=25),
                        replace(GOOD, flags=8), replace(GOOD, flags=25),
                        replace(GOOD, ground=0), replace(GOOD, ground=142),
                        replace(GOOD, ground=115, flags=13)):

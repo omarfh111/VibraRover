@@ -12,7 +12,7 @@
 
 const byte STBY = 10, PWM_LEFT = 5, PWM_RIGHT = 3;
 const byte TRIG = 11, ECHO = 12, MPU = 0x68;
-const uint16_t STOP_MM = 250, START_MM = STOP_MM + 50, PING_MS = 80;
+const uint16_t STOP_MM = 25, START_MM = 300, PING_MS = 80;
 // Measured no-return pulses on this HC-SR04 last 174-178 ms. Never convert
 // those pulses to distance or trigger another ping while they are active.
 const uint16_t ECHO_LIMIT_MS = 210, QUIET_MS = 8;
@@ -435,6 +435,7 @@ void setup() {
   digitalWrite(TRIG, LOW);
   pinMode(ECHO, INPUT);
   Serial.begin(115200);
+  Serial.print(F("Sonar stop (mm): ")); Serial.println(STOP_MM);
   Wire.begin();
   digitalWrite(A4, LOW); digitalWrite(A5, LOW);
   Wire.setWireTimeout(3000, true);

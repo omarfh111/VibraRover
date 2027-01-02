@@ -19,6 +19,7 @@ from steering import CLEAR, FORWARD, LEFT, RIGHT, Motion, Planner, clearance
 
 CALIBRATION = ROOT / "vision/resultats/calibrage_20270101_163129/summary.csv"
 PORT = 4210
+STOP_MM = 25
 ARM_SECONDS = 3.
 TURN_SECONDS = .5
 TURN_PWM = 85
@@ -196,8 +197,8 @@ class Rover:
             reason = "ATTENTE ESP / UNO"
         elif not s.flags & 1 or self.terrain is None:
             reason = "ATTENTE IMU"
-        elif not s.front or s.front <= 250:
-            reason = "ECHO PERDU" if not s.front else "OBSTACLE <= 25 CM"
+        elif not s.front or s.front <= STOP_MM:
+            reason = "ECHO PERDU" if not s.front else f"OBSTACLE <= {STOP_MM} MM"
         elif s.ground == 0 or s.flags & 4 or 135 <= s.ground < 65535:
             reason = "DANGER SOL / MESURE"
         elif not s.flags & 8 or s.flags & 16:

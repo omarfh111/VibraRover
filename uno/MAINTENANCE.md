@@ -6,14 +6,14 @@ Le croquis [RoverSensors.ino](arduino/RoverSensors/RoverSensors.ino) utilise dir
 
 1. Fermer le tableau de bord avec **Q**, couper les piles des moteurs et surélever les deux roues. Vérifier que le module MPU est à plat, axe Z vertical.
 2. Téléverser le croquis sur l’Uno par USB. Ouvrir le moniteur série à **115200 bauds** et sélectionner **Newline**.
-3. Orienter le sonar vers un mur à 1 m, voie dégagée. Vérifier que la mesure correspond et que **READY F/J/L** apparaît après trois échos consécutifs entre 30 et 400 cm. Avant d’alimenter les moteurs, placer un carton à 20 cm pour vérifier **STOP TOO CLOSE**, puis le retirer.
+3. Orienter le sonar vers un mur à 1 m, voie dégagée. Vérifier que la mesure correspond et que **READY F/J/L** apparaît après trois échos consécutifs entre 300 et 4 000 mm. Avant d’alimenter les moteurs, approcher une cible plane jusqu’à lire entre 20 et 25 mm sur la ligne **SONAR**. Vérifier **STOP TOO CLOSE**, puis reculer la cible au-delà de 300 mm et attendre **READY F/J/L**.
 4. Sur support stable, allumer les piles et envoyer une lettre à la fois. **J** actionne la roue droite pendant 0,4 s pour tourner à gauche. **L** actionne la roue gauche pendant 0,4 s. **F** entraîne les deux roues pendant 1 s. **E** arrête le mouvement. Couper les piles après l’essai.
 
-Le programme coupe la traction à 25 cm ou moins, en cas de perte du MPU, de forte inclinaison ou de défaut de mesure. Après une détection proche, il faut trois mesures consécutives à 30 cm ou plus pour débloquer le rover. Une perte d’écho ne lève pas ce blocage. Les commandes ponctuelles du moniteur série exigent un écho valide. Pour revenir au pilotage par le PC, téléverser de nouveau **RoverDrive** sur l’Uno.
+Le programme coupe la traction à 25 mm ou moins, en cas de perte du MPU, de forte inclinaison ou de défaut de mesure. Après une détection proche, il faut trois mesures consécutives à 300 mm ou plus pour débloquer le rover. Une perte d’écho ne lève pas ce blocage. Les commandes ponctuelles du moniteur série exigent un écho valide. Pour revenir au pilotage par le PC, téléverser de nouveau **RoverDrive** sur l’Uno.
 
 ### Vérification du HC-SR04
 
-Le croquis espace les impulsions sur D11 d’au moins 80 ms et chronomètre la réponse sur D12. Il calcule la distance en centimètres en divisant la durée de l’écho en microsecondes par 58. La ligne **HC-SR04** indique la valeur brute et la durée du dernier écho. **Front** affiche la médiane des trois dernières mesures consécutives à partir de 30 cm. Une valeur inférieure à 30 cm ou un écho manquant efface cet historique. L’arrêt à 25 cm utilise toujours la mesure brute.
+Le croquis espace les impulsions sur D11 d’au moins 80 ms et chronomètre la réponse sur D12. Il multiplie la durée de l’écho en microsecondes par 10, divise par 58 et arrondit au millimètre le plus proche. La ligne **SONAR** indique la valeur brute et la durée du dernier écho. **Front** affiche la médiane des trois dernières mesures consécutives à partir de 300 mm. Une valeur inférieure à 300 mm ou un écho manquant efface cet historique. L’arrêt à 25 mm utilise toujours la mesure brute.
 
 Après 26 ms, la distance est inconnue. Le programme attend le retour de D12 à l’état bas puis 8 ms avant de réessayer. La surveillance du MPU et des touches continue. Si D12 reste haut 210 ms après le déclenchement, le pilote coupe la traction. Une mesure valide expire toujours après 140 ms.
 

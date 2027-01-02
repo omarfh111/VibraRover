@@ -8,7 +8,7 @@ Le VibraRover est un véhicule à deux roues motrices pour l'inspection de sols 
 | --- | --- | --- | --- | --- |
 | [Damacia V3, Wokwi final](../uno/damacia/README.md) | D4 / D2 | D12 | D5 / D6 | ≤ 20 cm, reprise à partir de 23 cm |
 | [Wokwi avec capteur eye](../uno/CABLAGE.md) | D4 / D2 | D12 | D5 / D6 | ≤ 20 cm, reprise à partir de 23 cm |
-| [RoverDrive physique](../temps_reel/ROVER.md) | D11 / D12 | D10 | D5 / D3 | ≤ 25 cm, reprise après trois échos à 30 cm ou plus |
+| [RoverDrive physique](../temps_reel/ROVER.md) | D11 / D12 | D10 | D5 / D3 | ≤ 25 mm, déblocage après trois échos consécutifs à 300 mm ou plus |
 
 Sur RoverDrive, D4 et D2 assurent la liaison UART avec RoverBridge. Ne pas y brancher le sonar de la maquette Wokwi. La voie B pilote la roue gauche et la voie A la droite inversée. Le banc Wokwi final injecte les mesures du sol par commande série. La variante eye simule le VL53L0X. Sur le rover physique, cette mesure nécessite le module, son étalonnage et la compilation avec `USE_GROUND=1`.
 
@@ -42,4 +42,4 @@ La LED intégrée à l'Uno sert à signaler un terrain rugueux. Les capteurs et 
 | 1 | PC avec Anaconda | Exécute la vision, la fusion des observations et les simulations. |
 | 1 | Réseau Wi-Fi local | Relie le PC, le téléphone et la passerelle. |
 
-Pour la version Wi-Fi, prévoir une alimentation USB 5 V adaptée aux deux cartes embarquées. Le PC reçoit la vidéo du téléphone et calcule une décision. L'Uno conserve les arrêts prioritaires liés aux capteurs locaux. L’équipe a testé la liaison Wi-Fi, la commande des moteurs, le contournement et la coupure à 25 cm sur piste avec IP Webcam. Le télémètre inférieur reste optionnel et la distance de freinage reste à quantifier. [Montage physique RoverDrive](../temps_reel/ROVER.md) · [Guide ESP32 DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) · [Fiche VL53L0X](https://www.st.com/resource/en/datasheet/vl53l0x.pdf)
+Pour la version Wi-Fi, prévoir une alimentation USB 5 V adaptée aux deux cartes embarquées. Le PC reçoit la vidéo du téléphone et calcule une décision. L'Uno conserve les arrêts prioritaires liés aux capteurs locaux. L’équipe a testé la liaison Wi-Fi, la commande des moteurs et le contournement sur piste avec IP Webcam. Les tests sur PC et en émulation AVR vérifient la coupure à 25 mm. Le télémètre inférieur reste optionnel et la distance de freinage reste à quantifier. [Montage physique RoverDrive](../temps_reel/ROVER.md) · [Guide ESP32 DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) · [Fiche VL53L0X](https://www.st.com/resource/en/datasheet/vl53l0x.pdf)

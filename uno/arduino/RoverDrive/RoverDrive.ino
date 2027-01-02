@@ -18,6 +18,7 @@ VL53L0X tof;
 #endif
 
 const byte STBY=10, LEFT_PWM=5, RIGHT_PWM=3, TRIG=11, ECHO=12, MPU=0x68;
+const uint16_t STOP_MM=25, START_MM=300;
 SoftwareSerial bridge(2, 4);
 vr::Windows windows;
 byte terrain=255, appliedL=0, appliedR=0, seq=0, clearCount=0;
@@ -161,13 +162,13 @@ void finishPing() {
   uint16_t mm=(uint32_t(ticks)*10+58)/116;
   front=(mm>=20 && mm<=4000) ? mm : 0;
   lastRange=millis();
-  if (front<=250) {
+  if (front<=STOP_MM) {
     clearCount=historyCount=0; approach=true;
     stopDrive(); requireZero=true;
     return;
   }
-  if (front>=300 && clearCount<3) ++clearCount;
-  else if (front<300 && clearCount<3) clearCount=0;
+  if (front>=START_MM && clearCount<3) ++clearCount;
+  else if (front<START_MM && clearCount<3) clearCount=0;
   for (byte i=0;i<4;++i) history[i]=history[i+1];
   history[4]=front;
   if (historyCount<5) historyCount++;
@@ -242,6 +243,7 @@ void setup() {
   groundStarted=tof.init();
   if (groundStarted) tof.startContinuous(60);
 #endif
+  Serial.print(F("Sonar stop (mm): ")); Serial.println(STOP_MM);
   Serial.println(F("RoverDrive standby. Terrain 0/1/2/3; 255 warming."));
   sampleAt=micros();
   wdt_enable(WDTO_500MS);
