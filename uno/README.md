@@ -42,7 +42,7 @@ Les résultats sont des mesures d'émulation, pas des tests de freinage physique
 
 ### Reproduire les tests
 
-Depuis le dossier `uno/`, utiliser Python 3.12, un compilateur C++, Node.js et Arduino CLI avec le cœur AVR. Le [notebook exécuté](modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) présente l'entraînement du modèle terrain.
+Activer [l’environnement Uno dédié](../README.md#environnements-python) avant de changer de dossier. Depuis le dossier `uno/`, utiliser Python 3.12, un compilateur C++, Node.js et Arduino CLI avec le cœur AVR. Le [notebook exécuté](modeles/VibraRover_Uno_DecisionTree_Executed.ipynb) présente l'entraînement du modèle terrain.
 
 ```sh
 python -m pip install -r modeles/requirements.txt

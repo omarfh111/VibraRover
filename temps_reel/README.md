@@ -1,6 +1,6 @@
 # Banc de décision temps réel
 
-Ouvrir **Demarrer_Simulation.cmd** à la racine du dépôt. Le lanceur utilise l'environnement Anaconda `tp_yolo` s'il existe. Dans un autre environnement Python 3.10 ou supérieur, installer `opencv-python` et `numpy` puis exécuter la même commande depuis la racine.
+Ouvrir **Demarrer_Simulation.cmd** à la racine du dépôt. Le lanceur cherche d’abord [l’environnement .camera-env](../README.md#environnements-python), puis Anaconda `tp_yolo`, puis Python dans le PATH. Pour le banc, utiliser Python 3.10 à 3.13 et installer `python -m pip install -r temps_reel/requirements.txt` depuis la racine.
 
 ```bat
 python temps_reel/simuler.py

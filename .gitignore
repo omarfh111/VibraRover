@@ -12,3 +12,6 @@ __pycache__/
 /.venv/
 /.env
 *.log
+/.venv-uno/
+/.venv-webots/
+/webots/training/vibrarover_exports/

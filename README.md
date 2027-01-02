@@ -20,6 +20,23 @@ Cloner le dépôt ou extraire l’archive complète pour conserver les chemins r
 python -m pip install -r temps_reel/requirements.txt
 ```
 
+### Environnements Python
+
+Pour Windows et Python 3.12, créer les environnements nécessaires depuis la racine du dépôt. Les deux premiers lanceurs du banc et du rover reconnaissent automatiquement `.camera-env`. Pour les autres commandes, utiliser le Python de l’environnement choisi.
+
+```bat
+py -3.12 -m venv .camera-env
+.camera-env\Scripts\python -m pip install -r temps_reel/requirements.txt
+
+py -3.12 -m venv .venv-uno
+.venv-uno\Scripts\python -m pip install -r uno/modeles/requirements.txt
+
+py -3.12 -m venv .venv-webots
+.venv-webots\Scripts\python -m pip install -r webots/training/requirements.txt
+```
+
+Le banc utilise NumPy 2.2.6 avec OpenCV 4.12. L’entraînement Uno utilise NumPy 2.3.5, incompatible avec cette version d’OpenCV. Garder ces installations séparées. Pour exécuter le [notebook Webots](webots/training/VibraRover_entrainement_Kaggle.ipynb), sélectionner le noyau de `.venv-webots`. L’entraînement YOLO possède son [propre environnement](vision/PROTOCOLE.md#installation-et-fichiers).
+
 ### Observer la voie depuis le téléphone
 
 1. [Préparer les poids YOLOv8n](vision/PROTOCOLE.md#installation-et-fichiers) dans `vision/models/yolov8n.onnx`. Couper les moteurs et suivre le [guide de montage](temps_reel/ROVER.md) pour installer **RoverDrive** sur l’Uno et **RoverBridge** sur l’ESP32.
@@ -140,6 +157,17 @@ python -m unittest discover -s webots/tests
 ```
 
 Le [test du parcours complet](temps_reel/test_banc.py) vérifie les décisions, leur origine et les arrêts. Les [tests de pilotage](temps_reel/test_steering.py) et les [tests d’intégration](temps_reel/test_live.py) couvrent les virages symétriques, les occultations, les pertes de flux et les arrêts prioritaires.
+
+### Validation complète avant la démo
+
+Le banc fixe fonctionne hors ligne après installation. Pour tester les cinq modèles, préparer aussi le fichier ONNX avant la séance. Avec l’archive Damacia décompressée, copier `Damacia/PC/vision/models/yolov8n.onnx` dans `vision/models/`. Les poids restent locaux. La somme SHA-256 de cet export est `4b051700337c82cae0c49e2c4011ab58f5172d64f4216fbcc8dc326892d31ca1`. Un nouvel export peut avoir une empreinte différente.
+
+```bat
+.camera-env\Scripts\python -m unittest discover -s temps_reel -v
+.venv-webots\Scripts\python -m unittest discover -s webots/tests -v
+```
+
+Vérifier que les tests `test_five_models_in_observation` et `test_golden_vectors` ont été exécutés. Le [comparatif Webots](webots/README.md#mesures-du-notebook-exécuté) donne les mesures avant et après quantification.
 
 ### Latence du flux vidéo du téléphone
 
