@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "author": "Damacia — VibraRover Uno",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-arduino-uno",
+      "id": "uno",
+      "top": 45,
+      "left": 40,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "front",
+      "top": -156,
+      "left": -216,
+      "attrs": {
+        "distance": "60"
+      }
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu",
+      "top": 240,
+      "left": -175,
+      "attrs": {}
+    },
+    {
+      "type": "chip-bridge",
+      "id": "bridge",
+      "top": 10,
+      "left": 425,
+      "attrs": {}
+    },
+    {
+      "type": "chip-wheel",
+      "id": "wheel_l",
+      "top": -122,
+      "left": 695,
+      "attrs": {}
+    },
+    {
+      "type": "chip-wheel",
+      "id": "wheel_r",
+      "top": 194,
+      "left": 695,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "title",
+      "top": -245,
+      "left": -216,
+      "attrs": {
+        "text": "VIBRAROVER / DAMACIA — UNO R3"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "frontLabel",
+      "top": -205,
+      "left": -216,
+      "attrs": {
+        "text": "HC-SR04 AVANT · cm"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "imuLabel",
+      "top": 203,
+      "left": -175,
+      "attrs": {
+        "text": "GY-521 · MPU-6050"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "driverLabel",
+      "top": -39,
+      "left": 423,
+      "attrs": {
+        "text": "TB6612FNG · DOUBLE PONT H"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "leftLabel",
+      "top": -151,
+      "left": 687,
+      "attrs": {
+        "text": "ROUE GAUCHE"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "rightLabel",
+      "top": 158,
+      "left": 688,
+      "attrs": {
+        "text": "ROUE DROITE"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "statusLabel",
+      "top": 365,
+      "left": 54,
+      "attrs": {
+        "text": "LED L = RUGUEUX   /   ARRÊT ≤ 20 cm"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "powerLabel",
+      "top": 365,
+      "left": 424,
+      "attrs": {
+        "text": "VM : 5 V SIMULÉS / 4×AA SUR LE MONTAGE RÉEL"
+      }
+    },
+    {
+      "type": "chip-eye",
+      "id": "down",
+      "top": 70,
+      "left": -201,
+      "attrs": {
+        "distanceMm": "75",
+        "rangeValid": "1"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "downLabel",
+      "top": 29,
+      "left": -211,
+      "attrs": {
+        "text": "VL53L0X VERS LE SOL (mm)"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "front:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "front:GND",
+      "uno:GND.2",
+      "black",
+      []
+    ],
+    [
+      "front:TRIG",
+      "uno:4",
+      "orange",
+      []
+    ],
+    [
+      "front:ECHO",
+      "uno:2",
+      "violet",
+      []
+    ],
+    [
+      "imu:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "imu:GND",
+      "uno:GND.2",
+      "black",
+      []
+    ],
+    [
+      "imu:SDA",
+      "uno:A4",
+      "green",
+      []
+    ],
+    [
+      "imu:SCL",
+      "uno:A5",
+      "blue",
+      []
+    ],
+    [
+      "bridge:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "bridge:VM",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "bridge:GND",
+      "uno:GND.1",
+      "black",
+      []
+    ],
+    [
+      "bridge:STBY",
+      "uno:12",
+      "violet",
+      []
+    ],
+    [
+      "bridge:PWMA",
+      "uno:5",
+      "brown",
+      []
+    ],
+    [
+      "bridge:PWMB",
+      "uno:6",
+      "cyan",
+      []
+    ],
+    [
+      "bridge:AIN1",
+      "uno:7",
+      "orange",
+      []
+    ],
+    [
+      "bridge:AIN2",
+      "uno:8",
+      "orange",
+      []
+    ],
+    [
+      "bridge:BIN1",
+      "uno:9",
+      "magenta",
+      []
+    ],
+    [
+      "bridge:BIN2",
+      "uno:10",
+      "magenta",
+      []
+    ],
+    [
+      "bridge:AO1",
+      "wheel_l:M1",
+      "orange",
+      []
+    ],
+    [
+      "bridge:AO2",
+      "wheel_l:M2",
+      "brown",
+      []
+    ],
+    [
+      "bridge:BO1",
+      "wheel_r:M1",
+      "magenta",
+      []
+    ],
+    [
+      "bridge:BO2",
+      "wheel_r:M2",
+      "violet",
+      []
+    ],
+    [
+      "down:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "down:GND",
+      "uno:GND.2",
+      "black",
+      []
+    ],
+    [
+      "down:XSHUT",
+      "uno:5V",
+      "purple",
+      []
+    ],
+    [
+      "down:SDA",
+      "uno:A4",
+      "green",
+      []
+    ],
+    [
+      "down:SCL",
+      "uno:A5",
+      "blue",
+      []
+    ]
+  ],
+  "serialMonitor": {
+    "display": "always",
+    "collapse": false
+  },
+  "dependencies": {}
+}

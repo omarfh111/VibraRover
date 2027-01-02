@@ -21,6 +21,8 @@ python vibra_rover.py webcam
 
 ### Essai avec une boîte vide ou une petite poubelle
 
+L’option **7** ouvre un essai guidé avec la webcam et l’option **8** ouvre le même essai avec l’URL du téléphone. Fixez la caméra vers un sol clair. Dégagez le rectangle vert et appuyez sur **R** pour mémoriser la piste vide. Placez l’objet au centre du rectangle puis retirez la main du champ. Le mode compense les petits déplacements de la caméra et suspend les alertes si le cadrage change trop. Il reprend lorsque la caméra retrouve le cadrage mémorisé. Pour mémoriser un nouveau cadrage, libérez la piste puis appuyez sur **R**. Les compteurs affichent des tirets quand la détection est inactive. Comparez une boîte fermée puis ouverte, avec l’intérieur et le rebord entièrement visibles. Un bac translucide ou un motif sombre peut rester ambigu avec une caméra RGB.
+
 Placez le récipient sur un sol clair et inclinez la caméra vers le sol. Gardez l’ouverture entièrement visible, dans la moitié basse de l’image. Une boîte ouverte vue en biais, avec des bords visibles et un intérieur sensiblement plus sombre que le sol, est un bon premier essai. Faites ensuite pivoter ou déplacer le récipient, et comparez avec la même boîte fermée. Les ombres, tapis ou objets foncés peuvent donner des fausses alertes. Une ouverture peu contrastée peut passer inaperçue.
 
 Pour tester les obstacles, placez une bouteille ou une chaise devant la caméra et vérifiez son nom. Essayez ensuite un carton coloré qui se détache du sol. Selon la forme et le contraste, il peut apparaître sous un libellé d’obstacle générique. Les libellés d’objet dépendent des classes apprises par YOLO.
@@ -28,6 +30,10 @@ Pour tester les obstacles, placez une bouteille ou une chaise devant la caméra 
 Si l’intérieur de la boîte reste assez clair à l’image, essayez `python vibra_rover.py webcam --seuil-trou 85`. Le seuil par défaut est de 65 sur 255. Le contraste avec les bords reste nécessaire.
 
 ### Caméra du téléphone
+
+Si vous tenez le téléphone à la main, utilisez l’option **3**. Elle analyse chaque image sans mémoriser la piste et affiche **Main levée**. Les obstacles affichés proviennent des classes reconnues par YOLO dans le bas et au centre de l’image. Les formes inconnues peuvent être ignorées. Les ouvertures possibles sont recherchées à plusieurs seuils de luminosité et doivent présenter un bord plus clair. Une ombre, un motif ou une ouverture faiblement contrastée peuvent encore poser problème.
+
+Le mode à main levée peut aussi afficher **Rebord à vérifier** lorsqu’il voit une forme elliptique suffisamment complète, même si l’intérieur est aussi clair que le sol. Un cercle imprimé ou un couvercle peut déclencher ce signal. Testez avec le carton percé et un cercle dessiné sur le même carton pour observer la différence entre une alerte visuelle et une profondeur mesurée. Le [protocole](PROTOCOLE.md#cratères-relief-et-intégration) décrit la validation terrain et l’intégration prévue.
 
 Sur un téléphone et un PC connectés au même réseau Wi-Fi, démarrez une application caméra qui expose un flux vidéo local et copiez l’URL du **flux vidéo** affichée par l’application. Le chemin et le port dépendent de l’application. Collez l’adresse dans l’option 3 du menu. Exemple pour une application Android qui fournit un flux MJPEG à l’adresse `/video`.
 

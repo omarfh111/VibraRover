@@ -34,14 +34,33 @@ COCO_LABELS = (
 
 
 class Detector:
+    object_threshold = .35
+
     def __init__(
         self,
         model_path: str | Path | None = None,
         hole_threshold: int = 65,
+        *,
+        fast_cpu: bool = False,
     ):
         if not 0 <= hole_threshold <= 255:
             raise ValueError("Le seuil des zones sombres doit etre compris entre 0 et 255.")
         self.hole_threshold = hole_threshold
+        self.input_name = None
+        if model_path and fast_cpu:
+            try:
+                import onnxruntime as ort
+            except ImportError:
+                print("ONNX Runtime indisponible, utilisation de OpenCV.")
+            else:
+                # Leave CPU time for camera decoding, telemetry and rendering.
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = min(4, max(1, cv2.getNumberOfCPUs()))
+                options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+                self.model = ort.InferenceSession(str(model_path), options,
+                                                  providers=["CPUExecutionProvider"])
+                self.input_name = self.model.get_inputs()[0].name
+                return
         self.model = cv2.dnn.readNetFromONNX(str(model_path)) if model_path else None
 
     def detect(self, frame: np.ndarray) -> list[Detection]:
@@ -50,6 +69,56 @@ class Detector:
             if not any(_overlap_fraction(obstacle.bbox, item.bbox) > 0.50 for item in detections):
                 detections.append(obstacle)
         return [*detections, *self._find_dark_openings(frame)]
+
+    def detect_mobile(self, frame: np.ndarray) -> list[Detection]:
+        """Détecte dans l'image courante, sans référence de piste."""
+        height, width = frame.shape[:2]
+        gray = cv2.medianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 5)
+        openings = []
+        thresholds = [*range(47, self.hole_threshold, 12), self.hole_threshold]
+        for threshold in thresholds:
+            openings.extend(self._opening_contours(gray, threshold, min_contrast=22))
+        result = []
+        for candidate in sorted(openings, key=lambda item: item.bbox[2] * item.bbox[3], reverse=True):
+            if not any(_overlap_fraction(candidate.bbox, item.bbox) > 0.55 for item in result):
+                result.append(candidate)
+        for candidate in self._find_rim_candidates(gray):
+            if not any(_overlap_fraction(candidate.bbox, item.bbox) > 0.55 for item in result):
+                result.append(candidate)
+        objects = self._recognize_objects(frame) if self.model is not None else []
+        for item in objects:
+            x, y, w, h = item.bbox
+            if 0.15 * width <= x + w / 2 <= 0.85 * width and y + h >= 0.56 * height:
+                if item.score >= 0.45:
+                    result.append(item)
+        return result
+
+    @staticmethod
+    def _find_rim_candidates(gray: np.ndarray) -> list[Detection]:
+        """Repère les rebords elliptiques, sans conclure sur la profondeur."""
+        height, width = gray.shape
+        edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 12, 36)
+        edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, _kernel(3))
+        contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+        candidates = []
+        for contour in contours:
+            x, y, w, h = cv2.boundingRect(contour)
+            if (len(contour) < 35 or min(w, h) < 18 or y + h < 0.48 * height
+                    or x < 3 or y < 3 or x + w > width - 3 or y + h > height - 3
+                    or not 0.004 * width * height <= w * h <= 0.22 * width * height):
+                continue
+            (cx, cy), (axis1, axis2), angle = cv2.fitEllipse(contour)
+            if min(axis1, axis2) < 14 or min(axis1, axis2) / max(axis1, axis2) < 0.25:
+                continue
+            points = contour[:, 0, :] - (cx, cy)
+            theta = np.deg2rad(angle)
+            u = (points[:, 0] * np.cos(theta) + points[:, 1] * np.sin(theta)) / (axis1 / 2)
+            v = (-points[:, 0] * np.sin(theta) + points[:, 1] * np.cos(theta)) / (axis2 / 2)
+            consistent = np.abs(np.hypot(u, v) - 1) <= 0.10
+            sectors = np.floor((np.arctan2(v[consistent], u[consistent]) + np.pi) * (6 / np.pi))
+            if np.mean(consistent) >= 0.83 and len(np.unique(sectors % 12)) >= 10:
+                candidates.append(Detection("rim", (x, y, w, h), "Rebord a verifier"))
+        return candidates
 
     def _recognize_objects(self, frame: np.ndarray) -> list[Detection]:
         height, width = frame.shape[:2]
@@ -64,12 +133,15 @@ class Detector:
             frame, (resized_width, resized_height)
         )
         blob = cv2.dnn.blobFromImage(image, 1 / 255, swapRB=True)
-        self.model.setInput(blob)
-        predictions = self.model.forward()[0].T
+        if self.input_name is not None:
+            predictions = self.model.run(None, {self.input_name: blob})[0][0].T
+        else:
+            self.model.setInput(blob)
+            predictions = self.model.forward()[0].T
         class_ids = np.argmax(predictions[:, 4:], axis=1)
         scores = predictions[np.arange(len(predictions)), class_ids + 4]
         boxes, labels, confidences = [], [], []
-        for index in np.flatnonzero(scores >= 0.35):
+        for index in np.flatnonzero(scores >= self.object_threshold):
             cx, cy, box_width, box_height = predictions[index, :4]
             x1 = max(0, round((cx - box_width / 2 - left) / scale))
             y1 = max(0, round((cy - box_height / 2 - top) / scale))
@@ -82,7 +154,7 @@ class Detector:
             confidences.append(float(scores[index]))
         if not boxes:
             return []
-        keep = cv2.dnn.NMSBoxes(boxes, confidences, 0.35, 0.45)
+        keep = cv2.dnn.NMSBoxes(boxes, confidences, self.object_threshold, 0.45)
         return [
             Detection("obstacle", boxes[i], labels[i], confidences[i])
             for i in np.asarray(keep).ravel()
@@ -113,10 +185,14 @@ class Detector:
         return results
 
     def _find_dark_openings(self, frame: np.ndarray) -> list[Detection]:
-        height, width = frame.shape[:2]
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         gray = cv2.medianBlur(gray, 5)
-        dark = cv2.inRange(gray, 0, self.hole_threshold)
+        return self._opening_contours(gray, self.hole_threshold, min_contrast=30)
+
+    @staticmethod
+    def _opening_contours(gray: np.ndarray, threshold: int, min_contrast: int) -> list[Detection]:
+        height, width = gray.shape
+        dark = cv2.inRange(gray, 0, threshold)
         dark = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, _kernel(5))
         contours, _ = cv2.findContours(dark, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         frame_area = width * height
@@ -144,7 +220,7 @@ class Detector:
             ring = cv2.subtract(cv2.dilate(interior, _kernel(2 * margin + 1)), interior)
             inside_values = patch[interior != 0]
             ring_values = patch[ring != 0]
-            if not ring_values.size or np.median(ring_values) - np.median(inside_values) < 30:
+            if not ring_values.size or np.median(ring_values) - np.median(inside_values) < min_contrast:
                 continue
             results.append(Detection("hole", (x, y, w, h), "Trou possible"))
         return results

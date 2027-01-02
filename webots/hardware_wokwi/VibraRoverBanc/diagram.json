@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "author": "VibraRover",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": -30,
+      "left": 25,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "avant",
+      "top": -125,
+      "left": -150,
+      "attrs": {
+        "value": "950"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "sol",
+      "top": 25,
+      "left": -150,
+      "attrs": {
+        "value": "90"
+      }
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu",
+      "top": -145,
+      "left": 215,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "libre",
+      "top": -10,
+      "left": 320,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r0",
+      "top": 17,
+      "left": 232,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "obstacle",
+      "top": 50,
+      "left": 320,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 77,
+      "left": 232,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "trou",
+      "top": 110,
+      "left": 320,
+      "attrs": {
+        "color": "blue"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 137,
+      "left": 232,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "avant:SIG",
+      "esp:4",
+      "orange",
+      []
+    ],
+    [
+      "sol:SIG",
+      "esp:5",
+      "purple",
+      []
+    ],
+    [
+      "avant:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "sol:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "avant:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "sol:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "imu:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "imu:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "imu:AD0",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "imu:SDA",
+      "esp:8",
+      "green",
+      []
+    ],
+    [
+      "imu:SCL",
+      "esp:9",
+      "blue",
+      []
+    ],
+    [
+      "esp:16",
+      "r0:1",
+      "green",
+      []
+    ],
+    [
+      "r0:2",
+      "libre:A",
+      "green",
+      []
+    ],
+    [
+      "libre:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:17",
+      "r1:1",
+      "red",
+      []
+    ],
+    [
+      "r1:2",
+      "obstacle:A",
+      "red",
+      []
+    ],
+    [
+      "obstacle:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:18",
+      "r2:1",
+      "blue",
+      []
+    ],
+    [
+      "r2:2",
+      "trou:A",
+      "blue",
+      []
+    ],
+    [
+      "trou:C",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "serialMonitor": {
+    "display": "always",
+    "collapse": false
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,16 @@
+{
+  "receiver_limit": {
+    "a_ms": -185.70112499999954,
+    "b_ms_mbps": 19075.682142857146,
+    "validation_rep": 3,
+    "rmse_ms": 93.51893588713878,
+    "constant_rmse_ms": 637.8958694772734
+  },
+  "jpeg_throughput": {
+    "a_ms": -180.91080373524,
+    "b_ms_mbps": 16144.54533267157,
+    "validation_rep": 3,
+    "rmse_ms": 264.732447104632,
+    "constant_rmse_ms": 641.3270989054528
+  }
+}

@@ -6,3 +6,12 @@ __pycache__/
 /vision/execution/
 /vision/models/
 /vision/training.log
+/.validation/
+/temps_reel/logs/
+/.camera-env/
+/.venv/
+/.env
+*.log
+/.venv-uno/
+/.venv-webots/
+/webots/training/vibrarover_exports/

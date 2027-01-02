@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "author": "Damacia — VibraRover Uno",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-arduino-uno",
+      "id": "uno",
+      "top": 45,
+      "left": 40,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "front",
+      "top": -156,
+      "left": -216,
+      "attrs": {
+        "distance": "60"
+      }
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu",
+      "top": 240,
+      "left": -175,
+      "attrs": {}
+    },
+    {
+      "type": "chip-bridge",
+      "id": "bridge",
+      "top": 10,
+      "left": 425,
+      "attrs": {}
+    },
+    {
+      "type": "chip-wheel",
+      "id": "wheel_l",
+      "top": -122,
+      "left": 695,
+      "attrs": {}
+    },
+    {
+      "type": "chip-wheel",
+      "id": "wheel_r",
+      "top": 194,
+      "left": 695,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "title",
+      "top": -245,
+      "left": -216,
+      "attrs": {
+        "text": "VIBRAROVER   /   DAMACIA    •    UNO R3 + LIAISON UART"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "frontLabel",
+      "top": -205,
+      "left": -216,
+      "attrs": {
+        "text": "HC-SR04 AVANT · cm"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "imuLabel",
+      "top": 203,
+      "left": -175,
+      "attrs": {
+        "text": "GY-521 · MPU-6050"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "driverLabel",
+      "top": -39,
+      "left": 423,
+      "attrs": {
+        "text": "TB6612FNG · DOUBLE PONT H"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "leftLabel",
+      "top": -151,
+      "left": 687,
+      "attrs": {
+        "text": "ROUE GAUCHE"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "rightLabel",
+      "top": 158,
+      "left": 688,
+      "attrs": {
+        "text": "ROUE DROITE"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "statusLabel",
+      "top": 365,
+      "left": -18,
+      "attrs": {
+        "text": "LED L = RUGUEUX   /   ARRÊT ≤ 20 cm   /   REPRISE ≥ 23 cm"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "powerLabel",
+      "top": -274,
+      "left": 426,
+      "attrs": {
+        "text": "4 × AA → VM     /     USB 5 V × 2 → Uno + ESP32"
+      }
+    },
+    {
+      "type": "chip-power",
+      "id": "supply",
+      "left": 430,
+      "top": -235,
+      "attrs": {}
+    },
+    {
+      "type": "chip-relay",
+      "id": "radio",
+      "left": 63,
+      "top": -233,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "uartTitle",
+      "left": 63,
+      "top": -274,
+      "attrs": {
+        "text": "UART 5 V → 3,3 V   /   ESP32 DevKitC"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "uartHint",
+      "left": 55,
+      "top": -46,
+      "attrs": {
+        "text": "RX2 · Vert = roule   /   Rouge = arrêt   /   Gris = attente"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "cam",
+      "left": -215,
+      "top": 424,
+      "attrs": {
+        "text": "Téléphone sur support → Wi-Fi → PC   •   Vidéo hors simulation Uno"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "legend",
+      "left": 425,
+      "top": 365,
+      "attrs": {
+        "text": "2WD   /   2 moteurs DC + roulette libre"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "front:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "front:GND",
+      "uno:GND.2",
+      "black",
+      []
+    ],
+    [
+      "front:TRIG",
+      "uno:4",
+      "orange",
+      []
+    ],
+    [
+      "front:ECHO",
+      "uno:2",
+      "violet",
+      []
+    ],
+    [
+      "imu:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "imu:GND",
+      "uno:GND.2",
+      "black",
+      []
+    ],
+    [
+      "imu:SDA",
+      "uno:A4",
+      "green",
+      []
+    ],
+    [
+      "imu:SCL",
+      "uno:A5",
+      "blue",
+      []
+    ],
+    [
+      "bridge:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "bridge:VM",
+      "supply:VM",
+      "red",
+      [
+        "h-24",
+        "v-98"
+      ]
+    ],
+    [
+      "bridge:GND",
+      "uno:GND.1",
+      "black",
+      []
+    ],
+    [
+      "bridge:STBY",
+      "uno:12",
+      "violet",
+      []
+    ],
+    [
+      "bridge:PWMA",
+      "uno:5",
+      "brown",
+      []
+    ],
+    [
+      "bridge:PWMB",
+      "uno:6",
+      "cyan",
+      []
+    ],
+    [
+      "bridge:AIN1",
+      "uno:7",
+      "orange",
+      []
+    ],
+    [
+      "bridge:AIN2",
+      "uno:8",
+      "orange",
+      []
+    ],
+    [
+      "bridge:BIN1",
+      "uno:9",
+      "magenta",
+      []
+    ],
+    [
+      "bridge:BIN2",
+      "uno:10",
+      "magenta",
+      []
+    ],
+    [
+      "bridge:AO1",
+      "wheel_l:M1",
+      "orange",
+      []
+    ],
+    [
+      "bridge:AO2",
+      "wheel_l:M2",
+      "brown",
+      []
+    ],
+    [
+      "bridge:BO1",
+      "wheel_r:M1",
+      "magenta",
+      []
+    ],
+    [
+      "bridge:BO2",
+      "wheel_r:M2",
+      "violet",
+      []
+    ],
+    [
+      "radio:TX5",
+      "uno:1",
+      "green",
+      [
+        "h-14",
+        "v129"
+      ]
+    ],
+    [
+      "radio:HV",
+      "uno:5V",
+      "red",
+      [
+        "h-28",
+        "v195"
+      ]
+    ],
+    [
+      "radio:GND",
+      "uno:GND.2",
+      "black",
+      [
+        "h-40",
+        "v210"
+      ]
+    ],
+    [
+      "radio:USB2",
+      "supply:USB2",
+      "red",
+      []
+    ],
+    [
+      "supply:GND",
+      "uno:GND.1",
+      "black",
+      [
+        "h-28",
+        "v224"
+      ]
+    ]
+  ],
+  "serialMonitor": {
+    "display": "always",
+    "collapse": false
+  },
+  "dependencies": {}
+}

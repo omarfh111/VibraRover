@@ -2,7 +2,19 @@
 
 Le VibraRover est un véhicule à deux roues motrices pour l'inspection de sols en intérieur. Le montage de base mesure les vibrations et la distance frontale. Les extensions ajoutent la mesure vers le sol et une liaison avec le PC sans câble pendant le déplacement.
 
-## Montage prévu au cahier des charges
+## Quel montage utiliser
+
+| Montage | HC-SR04 TRIG / ECHO | STBY | PWM gauche / droite | Arrêt frontal et reprise |
+| --- | --- | --- | --- | --- |
+| [Damacia V3, Wokwi final](../uno/damacia/README.md) | D4 / D2 | D12 | D5 / D6 | ≤ 20 cm, reprise à partir de 23 cm |
+| [Wokwi avec capteur eye](../uno/CABLAGE.md) | D4 / D2 | D12 | D5 / D6 | ≤ 20 cm, reprise à partir de 23 cm |
+| [RoverDrive physique](../temps_reel/ROVER.md) | D11 / D12 | D10 | D5 / D3 | ≤ 25 cm, reprise après trois échos à 30 cm ou plus |
+
+Sur RoverDrive, D4 et D2 assurent la liaison UART avec RoverBridge. Ne pas y brancher le sonar de la maquette Wokwi. La voie B pilote la roue gauche et la voie A la droite inversée. Le banc Wokwi final injecte les mesures du sol par commande série. La variante eye simule le VL53L0X. Sur le rover physique, cette mesure nécessite le module, son étalonnage et la compilation avec `USE_GROUND=1`.
+
+Le [cahier à cinq modèles](VibraRover_Cahier_5_modeles.docx) conserve les objectifs initiaux de l’ESP32-S3 et des encodeurs. La version RoverDrive utilise un Uno et une passerelle ESP32 sans retour de vitesse. Les chiffres de mémoire du sketch historique ne mesurent pas le firmware RoverDrive.
+
+## Montage prévu au cahier des charges initial
 
 | Qté | Composant | Fonction |
 | ---: | --- | --- |
@@ -23,11 +35,11 @@ La LED intégrée à l'Uno sert à signaler un terrain rugueux. Les capteurs et 
 | Qté | Composant | Fonction et état |
 | ---: | --- | --- |
 | 1 | Module ToF VL53L0X prévu pour une interface compatible 5 V | Mesure la distance au sol devant les roues. Le capteur est simulé dans Wokwi. Le vrai module demande un pilote I²C et une calibration physique. |
-| 1 | ESP32 DevKitC ou équivalent | Passerelle Wi-Fi prévue entre le PC et l'Uno. |
+| 1 | ESP32 DevKitC ou équivalent | Passerelle Wi-Fi RoverBridge entre le PC et l'Uno. |
 | 1 | Adaptateur de niveau UART 5 V ↔ 3,3 V | Adapte les lignes TX/RX entre l'Uno et la passerelle ESP32. |
 | 1 | Câble USB adapté à l'ESP32 | Programmation et alimentation de la passerelle par sa prise USB. |
 | 1 | Téléphone et support orientable | Filme la piste et envoie le flux vidéo au PC par Wi-Fi. |
 | 1 | PC avec Anaconda | Exécute la vision, la fusion des observations et les simulations. |
 | 1 | Réseau Wi-Fi local | Relie le PC, le téléphone et la passerelle. |
 
-Pour la version Wi-Fi, prévoir une alimentation USB 5 V adaptée aux deux cartes embarquées. Le PC reçoit la vidéo du téléphone et calcule une décision. L'Uno conserve les arrêts prioritaires liés aux capteurs locaux. Le mode PC a été testé avec des capteurs simulés. La passerelle, le pilote du capteur réel et les essais avec les moteurs sur piste restent à valider. [Guide de câblage Uno](https://github.com/omarfh111/VibraRover/blob/feat/vibrarover-temps-reel/uno/CABLAGE.md) · [Guide ESP32 DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) · [Fiche VL53L0X](https://www.st.com/resource/en/datasheet/vl53l0x.pdf)
+Pour la version Wi-Fi, prévoir une alimentation USB 5 V adaptée aux deux cartes embarquées. Le PC reçoit la vidéo du téléphone et calcule une décision. L'Uno conserve les arrêts prioritaires liés aux capteurs locaux. Le mode PC a été testé avec des capteurs simulés. La passerelle, le pilote du capteur réel et les essais avec les moteurs sur piste restent à valider. [Montage physique RoverDrive](../temps_reel/ROVER.md) · [Guide ESP32 DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) · [Fiche VL53L0X](https://www.st.com/resource/en/datasheet/vl53l0x.pdf)

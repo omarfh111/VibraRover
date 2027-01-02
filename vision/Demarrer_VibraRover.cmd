@@ -18,14 +18,18 @@ echo  VibraRover
 echo.
 echo  1. Lancer la simulation
 echo  2. Ouvrir la webcam du PC
-echo  3. Connecter le flux video du telephone
+echo  3. Telephone a main levee, sans calibration
 echo  4. Choisir un index de camera ^(USB ou webcam virtuelle^)
 echo  5. Verifier le detecteur sur les scenes simulees
 echo  6. Ouvrir la webcam avec le modele affine local
-echo  7. Quitter
+echo  7. Essai guide de la piste avec la webcam du PC
+echo  8. Essai guide de la piste avec le telephone
+echo  9. Quitter
 echo.
-choice /c 1234567 /n /m "Votre choix : "
-if errorlevel 7 exit /b 0
+choice /c 123456789 /n /m "Votre choix : "
+if errorlevel 9 exit /b 0
+if errorlevel 8 goto piste_telephone
+if errorlevel 7 goto piste
 if errorlevel 6 goto affine
 if errorlevel 5 goto test
 if errorlevel 4 goto index
@@ -45,7 +49,7 @@ goto menu
 :telephone
 set "VIBRAROVER_SOURCE="
 set /p "VIBRAROVER_SOURCE=URL du flux video : "
-if defined VIBRAROVER_SOURCE "%VIBRAROVER_PYTHON%" vibra_rover.py telephone
+if defined VIBRAROVER_SOURCE "%VIBRAROVER_PYTHON%" vibra_rover.py telephone --mobile
 goto menu
 
 :index
@@ -60,4 +64,13 @@ goto menu
 
 :affine
 "%VIBRAROVER_PYTHON%" vibra_rover.py webcam --poids-affines execution\entrainement\weights\best.pt
+goto menu
+
+:piste
+"%VIBRAROVER_PYTHON%" vibra_rover.py webcam --essai-piste
+goto menu
+
+:piste_telephone
+set /p "VIBRAROVER_SOURCE=URL du flux video : "
+if defined VIBRAROVER_SOURCE "%VIBRAROVER_PYTHON%" vibra_rover.py telephone --essai-piste
 goto menu
