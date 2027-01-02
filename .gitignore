@@ -15,3 +15,4 @@ __pycache__/
 /.venv-uno/
 /.venv-webots/
 /webots/training/vibrarover_exports/
+/.demo-env/
