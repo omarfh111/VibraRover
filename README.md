@@ -4,6 +4,11 @@ VibraRover est un prototype d’inspection des sols en intérieur développé pa
 
 **Sur le rover physique**, le téléphone filme la voie avec IP Webcam. Le PC analyse les images et combine les détections avec les mesures de l’Arduino Uno. L’ESP32 assure la liaison Wi-Fi entre le PC et le rover. Le [banc PC](temps_reel/README.md) permet de rejouer les scénarios avec des capteurs et des moteurs simulés.
 
+## Cahier des charges et matériel
+
+- [Cahier des charges VibraRover V1](docs/Cahier_des_charges_VibraRover_Arduino_Uno_Damacia_V1.docx)
+- [Fiche matériel](docs/MATERIEL.md) avec la nomenclature, le rôle des pièces et les extensions prévues
+
 ## Démarrage rapide
 
 Cloner le dépôt ou extraire l’archive complète pour conserver les chemins relatifs entre modules. Avec Python 3.10 à 3.13, activer un environnement virtuel puis installer [NumPy, OpenCV et ONNX Runtime](temps_reel/requirements.txt) depuis la racine du dépôt.
@@ -172,7 +177,7 @@ Comparer les scores uniquement pour une même tâche et un même jeu de test. La
 
 ## Attributions
 
-- **VibraRover** — Équipe Damacia. [Historique des contributions](https://github.com/omarfh111/VibraRover/commits/feat/vibrarover-temps-reel/). Code du projet sous [licence MIT](LICENSE), © 2026 Omar Fkih Hassen.
+- **VibraRover** — Équipe Damacia. [Historique des contributions](https://github.com/omarfh111/VibraRover/commits/main/). Code du projet sous [licence MIT](LICENSE), © 2026 Omar Fkih Hassen.
 - **Vision** — YOLOv8n et poids COCO d’[Ultralytics](https://docs.ultralytics.com/models/yolov8/), traitement d’image et inférence ONNX avec [OpenCV](https://opencv.org/). Les poids sont distribués séparément selon les conditions de leur fournisseur.
 - **Apprentissage et simulation** — [NumPy](https://numpy.org/), [scikit-learn](https://scikit-learn.org/), [TensorFlow Lite](https://www.tensorflow.org/lite), [Arduino](https://www.arduino.cc/), [Wokwi](https://wokwi.com/), [AVR8js](https://github.com/wokwi/avr8js) et [Webots de Cyberbotics](https://cyberbotics.com/).
 - **Images d’évaluation** — [HRP4K, Chen et al.](https://doi.org/10.5281/zenodo.21941931), [conversion YOLO par ashmeera](https://huggingface.co/datasets/ashmeera/hrp4k-yolo) et [Pothole Detection v2, Gurgen Hovsepyan](https://huggingface.co/datasets/manot/pothole-segmentation2).
