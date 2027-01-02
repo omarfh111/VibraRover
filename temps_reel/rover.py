@@ -15,7 +15,7 @@ from decision import Decision
 from fusion import FusionInput, FusionModel
 from live import run_live
 from modeles_uno import ROOT, TERRAIN
-from steering import CLEAR, FORWARD, LEFT, RIGHT, Motion, Planner
+from steering import CLEAR, FORWARD, LEFT, RIGHT, Motion, Planner, clearance
 
 CALIBRATION = ROOT / "vision/resultats/calibrage_20270101_163129/summary.csv"
 PORT = 4210
@@ -218,6 +218,11 @@ class Rover:
                 and obs.stamp == self.planner.last and 0 <= now-obs.stamp <= MAX_CLEAR_GAP):
             self.motion = self.planner.motion = Motion(reason=reason)
         elif reason:
+            # Preserve the sensor stop and never count a vetoed frame as clear.
+            if (obs is not None and generation is not None and obs.generation == generation
+                    and 0 <= (now-obs.stamp)*1000 <= self.age_limit and obs.items):
+                _, _, edge, _ = clearance(obs.items, obs.image.shape, obs.visible, obs.margins)
+                self.planner.remember_hazards(obs.items, obs.image.shape, obs.margins, edge)
             self.motion = self.planner.stop(reason)
         else:
             if self.planner.empty and obs.stamp-self.planner.last > MAX_CLEAR_GAP:

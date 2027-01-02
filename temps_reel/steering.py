@@ -1,4 +1,4 @@
-"""Conservative image-space steering for simulated motors only."""
+"""Image-space steering shared by the simulator and the physical dashboard."""
 from collections import deque
 from dataclasses import dataclass
 from math import ceil, hypot
@@ -151,14 +151,8 @@ class Planner:
         self.motion = Motion(reason=reason)
         return self.motion
 
-    def decide(self, base, stamp, now, items, shape, visible, emergency=False, *, margins=(0, 0)):
-        if emergency:
-            return self.stop("ARRET URGENCE")
-        if stamp is None or not 0 <= now-stamp <= MAX_AGE:
-            return self.stop("IMAGE PERIMEE")
-        lanes, gaps, edge, danger = clearance(items, shape, visible, margins)
-        # Losing a central hazard is not proof that the route is open. Keep
-        # this veto across camera resets, including during sensor warm-up.
+    def remember_hazards(self, items, shape, margins, edge):
+        """Latch fresh evidence even when a different sensor vetoes motion."""
         span = shape[1]-sum(margins)
         self.locked |= edge or any(x < margins[0]+.65*span and x+w > margins[0]+.35*span
                                    for x, _, w, _ in (d.bbox for d in items))
@@ -166,6 +160,14 @@ class Planner:
             self.recent_hazard = True
             self.clear_since = None
             self.empty = 0
+
+    def decide(self, base, stamp, now, items, shape, visible, emergency=False, *, margins=(0, 0)):
+        if emergency:
+            return self.stop("ARRET URGENCE")
+        if stamp is None or not 0 <= now-stamp <= MAX_AGE:
+            return self.stop("IMAGE PERIMEE")
+        lanes, gaps, edge, danger = clearance(items, shape, visible, margins)
+        self.remember_hazards(items, shape, margins, edge)
         if base.pwm <= 0:
             return self.stop(base.reason)
         if self.last is not None:
